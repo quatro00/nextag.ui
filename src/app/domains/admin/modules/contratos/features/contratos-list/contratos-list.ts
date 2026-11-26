@@ -23,6 +23,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
+    MatPaginatorIntl,
     MatPaginatorModule,
     PageEvent,
 } from '@angular/material/paginator';
@@ -30,6 +31,7 @@ import {
     debounceTime,
     forkJoin,
     Subscription,
+    timer,
 } from 'rxjs';
 import { EmpresaContextoService } from '@/app/core/empresa-contexto.service';
 import { AUTH_ROLES } from '@/app/domains/auth/constants/auth.roles';
@@ -71,6 +73,7 @@ import {
     obtenerAccionesPermitidasContrato,
 } from '../../utils/contrato.utils';
 import { Router } from '@angular/router';
+import { crearContratosPaginatorIntl } from '../../providers/contratos-paginator-intl';
 
 @Component({
     selector: 'app-contratos-list',
@@ -85,6 +88,13 @@ import { Router } from '@angular/router';
         MatSelectModule,
         MatTooltipModule,
         MatPaginatorModule,
+    ],
+    providers: [
+        {
+            provide: MatPaginatorIntl,
+            useFactory: crearContratosPaginatorIntl,
+        },
+
     ],
 })
 export default class ContratosList {
@@ -163,7 +173,7 @@ export default class ContratosList {
         signal(false);
 
     protected readonly indicadorSeleccionado =
-        signal<ContratoIndicadorFiltro>('total');
+        signal<ContratoIndicadorFiltro | null>('total');
 
     protected readonly pagina =
         signal<number>(
@@ -179,6 +189,9 @@ export default class ContratosList {
         signal(0);
 
     protected readonly totalPaginas =
+        signal(0);
+
+    protected readonly totalFiltrosAvanzadosActivos =
         signal(0);
 
     protected readonly opcionesPaginacion =
@@ -200,6 +213,11 @@ export default class ContratosList {
     private secuenciaCatalogos = 0;
 
     private secuenciaIndicadores = 0;
+
+    private filtrosPendientesSub?: Subscription;
+
+    private diasIndicadoresCargados:
+        number | null = null;
 
     protected readonly puedeGestionar = computed(() =>
         this.auth.hasAnyRole([
@@ -251,47 +269,19 @@ export default class ContratosList {
     constructor() {
 
         this.filtrosForm.valueChanges
+
             .pipe(
-                debounceTime(350),
-                takeUntilDestroyed(this.destroyRef)
+
+                takeUntilDestroyed(
+                    this.destroyRef
+                )
+
             )
+
             .subscribe(() => {
 
-                const empresaId =
-                    this.empresaContexto.empresaId;
+                this.programarConsultaFiltros();
 
-                if (
-                    !empresaId ||
-                    empresaId !== this.empresaCargada
-                ) {
-                    return;
-                }
-
-                this.pagina.set(1);
-
-                this.indicadorSeleccionado.set('total');
-
-                this.cargarListado();
-            });
-
-        this.filtrosForm.controls.diasProximosAVencer
-            .valueChanges
-            .pipe(
-                debounceTime(350),
-                takeUntilDestroyed(this.destroyRef)
-            )
-            .subscribe(() => {
-
-                const empresaId =
-                    this.empresaContexto.empresaId;
-
-                if (
-                    empresaId &&
-                    empresaId === this.empresaCargada
-                ) {
-
-                    this.cargarIndicadores();
-                }
             });
 
         effect(() => {
@@ -303,12 +293,14 @@ export default class ContratosList {
             untracked(() => {
 
                 this.cambiarEmpresa(empresaId);
+
             });
         });
 
         this.destroyRef.onDestroy(() => {
 
             this.cancelarPeticiones();
+
         });
     }
 
@@ -485,27 +477,213 @@ export default class ContratosList {
         }, {
             emitEvent: false,
         });
+
+        this.totalFiltrosAvanzadosActivos.set(0);
     }
 
+    private contarFiltrosAvanzadosActivos(): number {
+
+        const f =
+            this.filtrosForm.getRawValue();
+
+        const filtros = [
+
+            !!f.clienteId,
+
+            !!f.proveedorId,
+
+            f.renovacionAutomatica !== 'todos',
+
+            !!f.moneda.trim(),
+
+            !!(
+                f.fechaInicioDesde ||
+                f.fechaInicioHasta
+            ),
+
+            !!(
+                f.fechaFinDesde ||
+                f.fechaFinHasta
+            ),
+
+            this.obtenerDiasVencimiento() !==
+            CONTRATOS_CONFIG.DIAS_PROXIMOS_A_VENCER,
+
+            f.activo !== 'activos',
+
+        ];
+
+        return filtros.filter(
+            activo => activo
+        ).length;
+    }
+
+    private actualizarEstadoFiltros(): void {
+
+        this.indicadorSeleccionado.set(
+
+            this.obtenerIndicadorPorFiltros()
+
+        );
+
+        this.totalFiltrosAvanzadosActivos.set(
+
+            this.contarFiltrosAvanzadosActivos()
+
+        );
+    }
+
+    private obtenerIndicadorPorFiltros():
+        ContratoIndicadorFiltro | null {
+
+        const f =
+            this.filtrosForm.getRawValue();
+
+        const tieneFiltrosAdicionales =
+
+            !!f.buscar.trim() ||
+
+            !!f.tipoContratoId ||
+
+            !!f.clienteId ||
+
+            !!f.proveedorId ||
+
+            !!f.moneda.trim() ||
+
+            !!f.fechaInicioDesde ||
+
+            !!f.fechaInicioHasta ||
+
+            !!f.fechaFinDesde ||
+
+            !!f.fechaFinHasta ||
+
+            f.activo !== 'activos';
+
+        if (tieneFiltrosAdicionales) {
+
+            return null;
+        }
+
+        const todosEstados =
+            f.estadoContratoId === 0;
+
+        const todosVencimientos =
+            f.vencimiento === 'todos';
+
+        const todasRenovaciones =
+            f.renovacionAutomatica === 'todos';
+
+        if (
+
+            todosEstados &&
+
+            todosVencimientos &&
+
+            todasRenovaciones
+
+        ) {
+
+            return 'total';
+        }
+
+        if (
+
+            f.estadoContratoId ===
+            ESTADOS_CONTRATO.VIGENTE &&
+
+            (
+                f.vencimiento === 'todos' ||
+                f.vencimiento === 'no-vencidos'
+            ) &&
+
+            todasRenovaciones
+
+        ) {
+
+            return 'vigentes';
+        }
+
+        if (
+
+            todosEstados &&
+
+            f.vencimiento === 'proximos' &&
+
+            todasRenovaciones
+
+        ) {
+
+            return 'proximosAVencer';
+        }
+
+        if (
+
+            (
+                todosEstados ||
+                f.estadoContratoId ===
+                ESTADOS_CONTRATO.VENCIDO
+            ) &&
+
+            (
+                f.vencimiento === 'vencidos' ||
+                (
+                    f.estadoContratoId ===
+                    ESTADOS_CONTRATO.VENCIDO &&
+
+                    todosVencimientos
+                )
+            ) &&
+
+            todasRenovaciones
+
+        ) {
+
+            return 'vencidos';
+        }
+
+        if (
+
+            f.estadoContratoId ===
+            ESTADOS_CONTRATO.BORRADOR &&
+
+            todosVencimientos &&
+
+            todasRenovaciones
+
+        ) {
+
+            return 'borradores';
+        }
+
+        if (
+
+            todosEstados &&
+
+            todosVencimientos &&
+
+            f.renovacionAutomatica === 'si'
+
+        ) {
+
+            return 'renovacionAutomatica';
+        }
+
+        return null;
+    }
     private cancelarPeticiones(): void {
-
+        this.cancelarConsultaFiltros();
         this.secuenciaListado++;
-
         this.secuenciaCatalogos++;
-
         this.secuenciaIndicadores++;
-
         this.listadoSub?.unsubscribe();
-
         this.catalogosSub?.unsubscribe();
-
         this.indicadoresSub?.unsubscribe();
-
         this.listadoSub = undefined;
-
         this.catalogosSub = undefined;
-
         this.indicadoresSub = undefined;
+        this.diasIndicadoresCargados = null;
     }
 
     private cargarCatalogos(): void {
@@ -623,6 +801,8 @@ export default class ContratosList {
         const dias =
             this.obtenerDiasVencimiento();
 
+        this.diasIndicadoresCargados = dias;
+
         const base: ContratoFiltros = {
 
             activo: true,
@@ -718,7 +898,7 @@ export default class ContratosList {
             },
 
             error: (error: unknown) => {
-
+                this.diasIndicadoresCargados = null;
                 if (
                     this.empresaContexto.empresaId !== empresaId ||
                     secuencia !== this.secuenciaIndicadores
@@ -737,6 +917,68 @@ export default class ContratosList {
             },
 
         });
+    }
+
+    private actualizarIndicadoresSiEsNecesario(): void {
+        const dias =
+            this.obtenerDiasVencimiento();
+        if (
+            this.diasIndicadoresCargados !== dias
+        ) {
+            this.cargarIndicadores();
+        }
+    }
+
+    private programarConsultaFiltros(): void {
+
+        this.cancelarConsultaFiltros();
+        const empresaId =
+            this.empresaContexto.empresaId;
+
+        if (
+            !empresaId ||
+            empresaId !== this.empresaCargada
+        ) {
+            return;
+        }
+
+        // Actualizar inmediatamente el estado visual
+        // de los filtros y de la tarjeta seleccionada.
+
+        this.actualizarEstadoFiltros();
+        this.pagina.set(1);
+
+        // Cancelar el listado anterior para que no
+        // muestre resultados de filtros desactualizados.
+
+        this.listadoSub?.unsubscribe();
+        this.secuenciaListado++;
+        this.loading.set(true);
+        this.filtrosPendientesSub = timer(350)
+            .pipe(
+                takeUntilDestroyed(
+                    this.destroyRef
+                )
+            )
+            .subscribe(() => {
+                this.filtrosPendientesSub =
+                    undefined;
+                if (
+                    this.empresaContexto.empresaId !== empresaId ||
+                    this.empresaCargada !== empresaId
+                ) {
+                    return;
+                }
+
+                this.cargarListado();
+                this.actualizarIndicadoresSiEsNecesario();
+
+            });
+    }
+
+    private cancelarConsultaFiltros(): void {
+        this.filtrosPendientesSub?.unsubscribe();
+        this.filtrosPendientesSub = undefined;
     }
 
     private obtenerDiasVencimiento(): number {
@@ -1147,13 +1389,14 @@ export default class ContratosList {
     protected cambiarPagina(
         evento: PageEvent
     ): void {
-
         if (
-            !this.empresaContexto.empresaId
+            !this.empresaContexto.empresaId ||
+            this.loading() ||
+            this.errorFiltros()
         ) {
             return;
         }
-
+        this.cancelarConsultaFiltros();
         const cambioTamano =
             evento.pageSize !==
             this.registrosPorPagina();
@@ -1163,7 +1406,6 @@ export default class ContratosList {
         );
 
         this.pagina.set(
-
             cambioTamano
                 ? 1
                 : evento.pageIndex + 1
@@ -1181,7 +1423,7 @@ export default class ContratosList {
         ) {
             return;
         }
-
+        this.cancelarConsultaFiltros();
         const dias =
             this.obtenerDiasVencimiento();
 
@@ -1264,24 +1506,20 @@ export default class ContratosList {
                 break;
         }
 
-        this.indicadorSeleccionado.set(
-            indicador
-        );
-
+        this.actualizarEstadoFiltros();
         this.pagina.set(1);
-
         this.cargarListado();
+        this.actualizarIndicadoresSiEsNecesario();
 
     }
 
     protected limpiarFiltros(): void {
 
-        const diasAnteriores =
-            this.obtenerDiasVencimiento();
+        this.cancelarConsultaFiltros();
 
         this.reiniciarFormulario();
 
-        this.indicadorSeleccionado.set('total');
+        this.actualizarEstadoFiltros();
 
         this.errorFiltros.set(null);
 
@@ -1289,13 +1527,7 @@ export default class ContratosList {
 
         this.cargarListado();
 
-        if (
-            diasAnteriores !==
-            CONTRATOS_CONFIG.DIAS_PROXIMOS_A_VENCER
-        ) {
-
-            this.cargarIndicadores();
-        }
+        this.actualizarIndicadoresSiEsNecesario();
     }
 
     protected alternarFiltrosAvanzados(): void {
@@ -1306,17 +1538,13 @@ export default class ContratosList {
     }
 
     protected actualizar(): void {
-
-        if (
-            !this.empresaContexto.empresaId
-        ) {
+        if (!this.empresaContexto.empresaId) {
             return;
         }
-
+        this.cancelarConsultaFiltros();
+        this.actualizarEstadoFiltros();
         this.cargarCatalogos();
-
         this.cargarIndicadores();
-
         this.cargarListado();
     }
 

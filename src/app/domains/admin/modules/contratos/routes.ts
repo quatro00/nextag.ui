@@ -1,8 +1,16 @@
 import { Routes } from '@angular/router';
 
-import { AUTH_ROLES } from '@/app/domains/auth/constants/auth.roles';
+import {
+    AUTH_ROLES,
+} from '@/app/domains/auth/constants/auth.roles';
 
-import { roleGuard } from '@/app/domains/auth/guards/role.guard';
+import {
+    roleGuard,
+} from '@/app/domains/auth/guards/role.guard';
+
+import {
+    contratoSalidaGuard,
+} from './guards/contrato-salida.guard';
 
 const rolesGestion = [
 
@@ -15,53 +23,93 @@ const rolesGestion = [
 const routes: Routes = [
 
     {
+
         path: '',
 
         pathMatch: 'full',
 
         loadComponent: () =>
+
             import(
+
                 './features/contratos-list/contratos-list'
+
             ),
+
     },
 
     {
+
         path: 'nuevo',
 
-        canActivate: [roleGuard],
+        canActivate: [
+            roleGuard,
+        ],
+
+        canDeactivate: [
+            contratoSalidaGuard,
+        ],
 
         data: {
+
             roles: rolesGestion,
+
         },
 
         loadComponent: () =>
+
             import(
+
                 './features/contrato-form/contrato-form'
+
             ),
+
     },
 
     {
+
         path: ':id/editar',
 
-        canActivate: [roleGuard],
+        canActivate: [
+            roleGuard,
+        ],
+
+        canDeactivate: [
+            contratoSalidaGuard,
+        ],
 
         data: {
+
             roles: rolesGestion,
+
         },
 
         loadComponent: () =>
+
             import(
+
                 './features/contrato-form/contrato-form'
+
             ),
+
     },
 
     {
+
         path: ':id',
 
+        canDeactivate: [
+            contratoSalidaGuard,
+        ],
+
         loadComponent: () =>
+
             import(
+
                 './features/contrato-detalle/contrato-detalle'
+
             ),
+
     },
 
 ];

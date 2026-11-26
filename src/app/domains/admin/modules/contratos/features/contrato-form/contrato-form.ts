@@ -5,6 +5,7 @@ import {
     computed,
     DestroyRef,
     effect,
+    HostListener,
     inject,
     signal,
     untracked,
@@ -74,6 +75,7 @@ import {
     obtenerNombreEstadoContrato,
     obtenerFechaFormulario,
 } from '../../utils/contrato.utils';
+import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 
 @Component({
     selector: 'app-contrato-form',
@@ -89,7 +91,25 @@ import {
         MatCheckboxModule,
     ],
 })
-export default class ContratoForm {
+export default class ContratoForm
+    implements ContratoSalidaProtegida {
+
+    @HostListener('window:beforeunload', ['$event'])
+    protected antesDeCerrarVentana(
+        evento: BeforeUnloadEvent
+    ): void {
+        const hayCambiosPendientes =
+            this.detalleCargado() &&
+            this.puedeEditar() &&
+            this.form.dirty;
+        if (
+            this.guardando() ||
+            hayCambiosPendientes
+        ) {
+            evento.preventDefault();
+            evento.returnValue = '';
+        }
+    }
 
     // Agregar aquí las siguientes secciones.
     private readonly fb = inject(FormBuilder);
@@ -122,6 +142,9 @@ export default class ContratoForm {
 
     protected readonly esEdicion =
         !!this.id;
+
+    private readonly navegandoDespuesDeGuardar =
+        signal(false);
 
     protected readonly contrato =
         signal<ContratoDetalle | null>(null);
@@ -1236,14 +1259,12 @@ export default class ContratoForm {
             } else {
 
                 this.detalleCargado.set(false);
-
                 this.successMessage.set(
-
                     'Contrato registrado correctamente.'
-
                 );
-
                 let navego = false;
+
+                this.navegandoDespuesDeGuardar.set(true);
 
                 try {
 
@@ -1269,13 +1290,12 @@ export default class ContratoForm {
 
                 } catch {
 
-                    // El contrato ya fue creado.
-                    // Un error de navegación no debe
-                    // interpretarse como un error de guardado.
-
                     navego = false;
-                }
 
+                } finally {
+
+                    this.navegandoDespuesDeGuardar.set(false);
+                }
                 if (
 
                     !navego &&
@@ -1339,28 +1359,8 @@ export default class ContratoForm {
     }
 
     protected volver(): void {
-
         if (this.guardando()) {
             return;
-        }
-
-        if (
-
-            this.form.dirty &&
-
-            this.puedeEditar()
-
-        ) {
-
-            const confirmar = confirm(
-
-                'Existen cambios sin guardar. ¿Deseas salir del formulario?'
-
-            );
-
-            if (!confirmar) {
-                return;
-            }
         }
 
         const contrato =
@@ -1370,33 +1370,70 @@ export default class ContratoForm {
             this.empresaContexto.empresaId;
 
         if (
-
             contrato &&
-
             empresaId &&
-
             contrato.empresaId === empresaId &&
-
             this.empresaFormulario() === empresaId
-
         ) {
-
             void this.router.navigate([
-
                 '/admin/contratos',
-
                 contrato.id,
-
             ]);
 
             return;
         }
 
         void this.router.navigate([
-
             '/admin/contratos',
-
         ]);
+    }
+
+    public puedeSalir(): boolean {
+
+        // Permitir la navegación automática
+        // después de un registro exitoso.
+
+        if (this.navegandoDespuesDeGuardar()) {
+
+            return true;
+        }
+
+        // No permitir abandonar el formulario
+        // mientras exista una petición de guardado.
+
+        if (this.guardando()) {
+
+            return false;
+        }
+
+        // Si todavía no hay información cargada,
+        // no existen cambios que proteger.
+
+        if (!this.detalleCargado()) {
+
+            return true;
+        }
+
+        // Los formularios de solo lectura
+        // no requieren confirmación.
+
+        if (!this.puedeEditar()) {
+
+            return true;
+        }
+
+        // El formulario no fue modificado.
+
+        if (!this.form.dirty) {
+
+            return true;
+        }
+
+        return confirm(
+
+            'Existen cambios sin guardar. ¿Deseas salir del formulario?'
+
+        );
     }
 
     private mensajeError(

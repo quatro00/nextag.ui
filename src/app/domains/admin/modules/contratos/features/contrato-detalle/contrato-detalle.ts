@@ -5,6 +5,7 @@ import {
     computed,
     DestroyRef,
     effect,
+    HostListener,
     inject,
     signal,
     untracked,
@@ -25,7 +26,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 
 import {
     firstValueFrom,
@@ -74,6 +75,7 @@ import {
 
 import ContratoOperacionDialog
     from '../contrato-operacion-dialog/contrato-operacion-dialog';
+import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 
 @Component({
     selector: 'app-contrato-detalle',
@@ -88,7 +90,21 @@ import ContratoOperacionDialog
         MatTabsModule,
     ],
 })
-export default class ContratoDetalleComponent {
+export default class ContratoDetalleComponent
+    implements ContratoSalidaProtegida {
+
+    @HostListener('window:beforeunload', ['$event'])
+    protected antesDeCerrarVentana(
+        evento: BeforeUnloadEvent
+    ): void {
+
+        if (this.operacionActual() !== null) {
+
+            evento.preventDefault();
+
+            evento.returnValue = '';
+        }
+    }
 
     // Agregar aquí las siguientes secciones.
     private readonly route =
@@ -153,6 +169,12 @@ export default class ContratoDetalleComponent {
     private secuenciaCarga = 0;
 
     private destruido = false;
+
+    private dialogoOperacionRef?:
+        MatDialogRef<
+            ContratoOperacionDialog,
+            ContratoOperacionDialogResult
+        >;
 
     protected readonly estados =
         ESTADOS_CONTRATO;
@@ -307,33 +329,46 @@ export default class ContratoDetalleComponent {
 
             untracked(() => {
 
+                this.cerrarDialogoOperacion();
+
                 this.pestanaSeleccionada.set(0);
 
                 this.cargarContrato(
                     empresaId,
                     contratoId,
                     false
+
                 );
             });
 
             onCleanup(() => {
-
                 this.secuenciaCarga++;
-
                 this.cargaSub?.unsubscribe();
-
             });
         });
 
         this.destroyRef.onDestroy(() => {
-
             this.destruido = true;
-
             this.secuenciaCarga++;
-
             this.cargaSub?.unsubscribe();
-
+            this.cerrarDialogoOperacion();
         });
+    }
+
+    private cerrarDialogoOperacion(): void {
+
+        const dialogRef =
+            this.dialogoOperacionRef;
+        this.dialogoOperacionRef =
+            undefined;
+
+        if (dialogRef) {
+            dialogRef.close({
+                confirmado: false,
+                motivo: null,
+            });
+        }
+        this.confirmando.set(false);
     }
 
     private cargarContrato(
@@ -757,12 +792,15 @@ export default class ContratoDetalleComponent {
 
             contrato.empresaId !== empresaId ||
 
+            contrato.id !== this.id() ||
+
             !this.operacionPermitida(
                 operacion,
                 contrato
             )
 
         ) {
+
             return;
         }
 
@@ -787,38 +825,47 @@ export default class ContratoDetalleComponent {
 
         this.successMessage.set(null);
 
-        const dialogRef = this.dialog.open<
-
-            ContratoOperacionDialog,
-
-            ContratoOperacionDialogData,
-
-            ContratoOperacionDialogResult
-
-        >(
-
-            ContratoOperacionDialog,
-
-            {
-
-                width: '520px',
-
-                maxWidth: '95vw',
-
-                autoFocus: false,
-
-                disableClose: true,
-
-                data: configuracion,
-
-            }
-
-        );
+        let dialogRef:
+            MatDialogRef<
+                ContratoOperacionDialog,
+                ContratoOperacionDialogResult
+            > | undefined;
 
         let resultado:
             ContratoOperacionDialogResult | undefined;
 
         try {
+
+            dialogRef = this.dialog.open<
+
+                ContratoOperacionDialog,
+
+                ContratoOperacionDialogData,
+
+                ContratoOperacionDialogResult
+
+            >(
+
+                ContratoOperacionDialog,
+
+                {
+
+                    width: '520px',
+
+                    maxWidth: '95vw',
+
+                    autoFocus: false,
+
+                    disableClose: true,
+
+                    data: configuracion,
+
+                }
+
+            );
+
+            this.dialogoOperacionRef =
+                dialogRef;
 
             resultado = await firstValueFrom(
 
@@ -831,16 +878,53 @@ export default class ContratoDetalleComponent {
                 ),
 
                 {
+
                     defaultValue: undefined,
+
                 }
 
             );
 
+        } catch (error) {
+
+            if (this.contextoVigente(
+
+                empresaId,
+
+                contratoId,
+
+                secuencia
+
+            )) {
+
+                this.errorMessage.set(
+
+                    this.mensajeError(
+
+                        error,
+
+                        'No fue posible confirmar la operación.'
+
+                    )
+
+                );
+            }
+
+            return;
+
         } finally {
 
-            if (!this.destruido) {
+            if (
+                this.dialogoOperacionRef === dialogRef
+            ) {
 
-                this.confirmando.set(false);
+                this.dialogoOperacionRef =
+                    undefined;
+
+                if (!this.destruido) {
+
+                    this.confirmando.set(false);
+                }
             }
         }
 
@@ -859,6 +943,7 @@ export default class ContratoDetalleComponent {
             )
 
         ) {
+
             return;
         }
 
@@ -876,8 +961,11 @@ export default class ContratoDetalleComponent {
             this.empresaDetalle() !== empresaId ||
 
             !this.operacionPermitida(
+
                 operacion,
+
                 actual
+
             )
 
         ) {
@@ -904,6 +992,21 @@ export default class ContratoDetalleComponent {
             secuencia
 
         );
+    }
+
+    public puedeSalir(): boolean {
+
+        if (this.operacionActual() !== null) {
+
+            return false;
+        }
+
+        if (this.confirmando()) {
+
+            return false;
+        }
+
+        return true;
     }
 
     private obtenerPeticionOperacion(
