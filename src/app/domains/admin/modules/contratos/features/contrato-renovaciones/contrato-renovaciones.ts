@@ -274,16 +274,12 @@ export default class ContratoRenovacionesComponent {
                             );
 
                             this.loading.set(false);
+                        
+                        //-----
                         },
 
 
                     });
-                this.destroyRef.onDestroy(() => {
-                    this.dialogoRenovacionRef?.close();
-                    this.dialogoRenovacionRef =
-                        undefined;
-
-                });
             });
 
             onCleanup(() => {
@@ -293,8 +289,16 @@ export default class ContratoRenovacionesComponent {
                 subscription?.unsubscribe();
             });
         });
-    }
+        this.destroyRef.onDestroy(() => {
 
+            this.dialogoRenovacionRef?.close();
+
+            this.dialogoRenovacionRef =
+                undefined;
+
+        });
+    }
+    //---------
     // =====================================================
     // ACCIONES
     // =====================================================
