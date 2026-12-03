@@ -21,23 +21,37 @@
 
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
 
-            <button
-                mat-stroked-button
-                type="button"
-                [disabled]="loading() || !contextoValido()"
-                (click)="actualizar()">
+            <button mat-stroked-button type="button" [disabled]="
+            loading() ||
+            ocupado() ||
+            abriendoRenovacion() ||
+            !contextoValido()
+        " (click)="actualizar()">
 
-                <mat-icon class="mr-2">
-
-                    refresh
-
-                </mat-icon>
+                <mat-icon svgIcon="refresh-cw" />
 
                 Actualizar
 
             </button>
+
+            @if (mostrarBotonRenovar()) {
+
+            <button mat-flat-button type="button" [disabled]="
+                loading() ||
+                ocupado() ||
+                abriendoRenovacion() ||
+                !contextoValido()
+            " (click)="abrirRenovacion()">
+
+                <mat-icon svgIcon="calendar" />
+
+                Renovar contrato
+
+            </button>
+
+            }
 
         </div>
 
@@ -47,410 +61,405 @@
 
     @if (loading()) {
 
-        <div class="flex flex-col items-center justify-center gap-4 rounded-xl border py-16">
+    <div class="flex flex-col items-center justify-center gap-4 rounded-xl border py-16">
 
-            <mat-spinner
-                [diameter]="40">
-            </mat-spinner>
+        <mat-spinner [diameter]="40">
+        </mat-spinner>
 
-            <div class="text-sm text-on-surface-variant">
+        <div class="text-sm text-on-surface-variant">
 
-                Consultando historial de renovaciones...
-
-            </div>
+            Consultando historial de renovaciones...
 
         </div>
+
+    </div>
 
     } @else if (errorMessage(); as mensaje) {
 
-        <!-- Error -->
+    <!-- Error -->
 
-        <div class="flex flex-col items-center gap-4 rounded-xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/20">
+    <div
+        class="flex flex-col items-center gap-4 rounded-xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/20">
 
-            <mat-icon class="text-red-600">
+        <mat-icon class="text-red-600">
 
-                error_outline
+            error_outline
 
-            </mat-icon>
+        </mat-icon>
 
-            <div class="font-semibold text-red-700 dark:text-red-400">
+        <div class="font-semibold text-red-700 dark:text-red-400">
 
-                No fue posible consultar las renovaciones
-
-            </div>
-
-            <div class="text-sm text-red-600 dark:text-red-400">
-
-                {{ mensaje }}
-
-            </div>
-
-            <button
-                mat-stroked-button
-                type="button"
-                [disabled]="!contextoValido()"
-                (click)="actualizar()">
-
-                Reintentar
-
-            </button>
+            No fue posible consultar las renovaciones
 
         </div>
+
+        <div class="text-sm text-red-600 dark:text-red-400">
+
+            {{ mensaje }}
+
+        </div>
+
+        <button mat-stroked-button type="button" [disabled]="!contextoValido()" (click)="actualizar()">
+
+            Reintentar
+
+        </button>
+
+    </div>
 
     } @else if (!contextoValido()) {
 
-        <div class="rounded-xl border p-8 text-center text-on-surface-variant">
+    <div class="rounded-xl border p-8 text-center text-on-surface-variant">
 
-            No hay un contexto de empresa válido para consultar
-            las renovaciones.
+        No hay un contexto de empresa válido para consultar
+        las renovaciones.
 
-        </div>
+    </div>
 
     } @else if (renovaciones().length === 0) {
 
-        <!-- Sin registros -->
+    <!-- Sin registros -->
 
-        <div class="flex flex-col items-center justify-center gap-4 rounded-xl border py-16 text-center">
+    <div class="flex flex-col items-center justify-center gap-4 rounded-xl border py-16 text-center">
 
-            <div class="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
+        <div class="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
 
-                <mat-icon class="text-gray-500 icon-size-8">
+            <mat-icon class="text-gray-500 icon-size-8">
+
+                history
+
+            </mat-icon>
+
+        </div>
+
+        <div class="text-lg font-semibold">
+
+            Sin renovaciones registradas
+
+        </div>
+
+        <div class="max-w-md px-4 text-sm text-on-surface-variant">
+
+            Este contrato todavía no cuenta con renovaciones.
+            Cuando se registre una renovación, aparecerá
+            en este apartado.
+
+        </div>
+
+    </div>
+
+    } @else {
+
+    <!-- Indicadores -->
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+        <!-- Total de renovaciones -->
+
+        <div class="rounded-xl border p-5">
+
+            <div class="flex items-center gap-2 text-sm text-on-surface-variant">
+
+                <mat-icon class="icon-size-5">
 
                     history
 
                 </mat-icon>
 
-            </div>
-
-            <div class="text-lg font-semibold">
-
-                Sin renovaciones registradas
+                Total de renovaciones
 
             </div>
 
-            <div class="max-w-md px-4 text-sm text-on-surface-variant">
+            <div class="mt-3 text-3xl font-semibold">
 
-                Este contrato todavía no cuenta con renovaciones.
-                Cuando se registre una renovación, aparecerá
-                en este apartado.
+                {{ totalRenovaciones() }}
 
             </div>
 
         </div>
 
-    } @else {
+        <!-- Última renovación -->
 
-        <!-- Indicadores -->
+        <div class="rounded-xl border p-5">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="flex items-center gap-2 text-sm text-on-surface-variant">
 
-            <!-- Total de renovaciones -->
+                <mat-icon class="icon-size-5">
 
-            <div class="rounded-xl border p-5">
+                    event
 
-                <div class="flex items-center gap-2 text-sm text-on-surface-variant">
+                </mat-icon>
 
-                    <mat-icon class="icon-size-5">
-
-                        history
-
-                    </mat-icon>
-
-                    Total de renovaciones
-
-                </div>
-
-                <div class="mt-3 text-3xl font-semibold">
-
-                    {{ totalRenovaciones() }}
-
-                </div>
+                Última renovación
 
             </div>
 
-            <!-- Última renovación -->
+            <div class="mt-3 text-lg font-semibold">
 
-            <div class="rounded-xl border p-5">
-
-                <div class="flex items-center gap-2 text-sm text-on-surface-variant">
-
-                    <mat-icon class="icon-size-5">
-
-                        event
-
-                    </mat-icon>
-
-                    Última renovación
-
-                </div>
-
-                <div class="mt-3 text-lg font-semibold">
-
-                    {{ formatoFechaHora(
-                        ultimaRenovacion()?.fechaRenovacion
-                    ) }}
-
-                </div>
-
-            </div>
-
-            <!-- Última vigencia registrada -->
-
-            <div class="rounded-xl border p-5">
-
-                <div class="flex items-center gap-2 text-sm text-on-surface-variant">
-
-                    <mat-icon class="icon-size-5">
-
-                        event_available
-
-                    </mat-icon>
-
-                    Vencimiento de la última renovación
-
-                </div>
-
-                <div class="mt-3 text-xl font-semibold">
-
-                    {{ formatoFecha(
-                        ultimaRenovacion()?.fechaFinNueva ?? null
-                    ) }}
-
-                </div>
+                {{ formatoFechaHora(
+                ultimaRenovacion()?.fechaRenovacion
+                ) }}
 
             </div>
 
         </div>
 
-        <!-- Tabla -->
+        <!-- Última vigencia registrada -->
 
-        <div class="overflow-hidden rounded-xl border">
+        <div class="rounded-xl border p-5">
 
-            <div class="overflow-x-auto">
+            <div class="flex items-center gap-2 text-sm text-on-surface-variant">
 
-                <table class="w-full min-w-[1100px] text-left text-sm">
+                <mat-icon class="icon-size-5">
 
-                    <thead class="border-b bg-gray-50 dark:bg-gray-900/30">
+                    event_available
 
-                        <tr>
+                </mat-icon>
 
-                            <th class="px-4 py-4 font-semibold">
+                Vencimiento de la última renovación
 
-                                Renovación
+            </div>
 
-                            </th>
+            <div class="mt-3 text-xl font-semibold">
 
-                            <th class="px-4 py-4 font-semibold">
+                {{ formatoFecha(
+                ultimaRenovacion()?.fechaFinNueva ?? null
+                ) }}
 
-                                Fecha de registro
+            </div>
 
-                            </th>
+        </div>
 
-                            <th class="px-4 py-4 font-semibold">
+    </div>
 
-                                Vigencia anterior
+    <!-- Tabla -->
 
-                            </th>
+    <div class="overflow-hidden rounded-xl border">
 
-                            <th class="px-4 py-4 font-semibold">
+        <div class="overflow-x-auto">
 
-                                Nueva vigencia
+            <table class="w-full min-w-[1100px] text-left text-sm">
 
-                            </th>
+                <thead class="border-b bg-gray-50 dark:bg-gray-900/30">
 
-                            <th class="px-4 py-4 text-right font-semibold">
+                    <tr>
 
-                                Monto anterior
+                        <th class="px-4 py-4 font-semibold">
 
-                            </th>
+                            Renovación
 
-                            <th class="px-4 py-4 text-right font-semibold">
+                        </th>
 
-                                Nuevo monto
+                        <th class="px-4 py-4 font-semibold">
 
-                            </th>
+                            Fecha de registro
 
-                            <th class="px-4 py-4 font-semibold">
+                        </th>
 
-                                Motivo
+                        <th class="px-4 py-4 font-semibold">
 
-                            </th>
+                            Vigencia anterior
 
-                        </tr>
+                        </th>
 
-                    </thead>
+                        <th class="px-4 py-4 font-semibold">
 
-                    <tbody class="divide-y">
+                            Nueva vigencia
 
-                        @for (
-                            renovacion of renovaciones();
-                            track renovacion.id
-                        ) {
+                        </th>
 
-                            <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-900/20">
+                        <th class="px-4 py-4 text-right font-semibold">
 
-                                <!-- Número -->
+                            Monto anterior
 
-                                <td class="px-4 py-4">
+                        </th>
 
-                                    <span class="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                        <th class="px-4 py-4 text-right font-semibold">
 
-                                        #{{ renovacion.numeroRenovacion }}
+                            Nuevo monto
+
+                        </th>
+
+                        <th class="px-4 py-4 font-semibold">
+
+                            Motivo
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody class="divide-y">
+
+                    @for (
+                    renovacion of renovaciones();
+                    track renovacion.id
+                    ) {
+
+                    <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-900/20">
+
+                        <!-- Número -->
+
+                        <td class="px-4 py-4">
+
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+
+                                #{{ renovacion.numeroRenovacion }}
+
+                            </span>
+
+                        </td>
+
+                        <!-- Fecha -->
+
+                        <td class="whitespace-nowrap px-4 py-4">
+
+                            {{ formatoFechaHora(
+                            renovacion.fechaRenovacion
+                            ) }}
+
+                        </td>
+
+                        <!-- Vigencia anterior -->
+
+                        <td class="px-4 py-4">
+
+                            <div class="flex flex-col gap-1 whitespace-nowrap">
+
+                                <div>
+
+                                    <span class="text-on-surface-variant">
+
+                                        Desde:
 
                                     </span>
 
-                                </td>
-
-                                <!-- Fecha -->
-
-                                <td class="whitespace-nowrap px-4 py-4">
-
-                                    {{ formatoFechaHora(
-                                        renovacion.fechaRenovacion
+                                    {{ formatoFecha(
+                                    renovacion.fechaInicioAnterior
                                     ) }}
 
-                                </td>
+                                </div>
 
-                                <!-- Vigencia anterior -->
+                                <div>
 
-                                <td class="px-4 py-4">
+                                    <span class="text-on-surface-variant">
 
-                                    <div class="flex flex-col gap-1 whitespace-nowrap">
+                                        Hasta:
 
-                                        <div>
+                                    </span>
 
-                                            <span class="text-on-surface-variant">
-
-                                                Desde:
-
-                                            </span>
-
-                                            {{ formatoFecha(
-                                                renovacion.fechaInicioAnterior
-                                            ) }}
-
-                                        </div>
-
-                                        <div>
-
-                                            <span class="text-on-surface-variant">
-
-                                                Hasta:
-
-                                            </span>
-
-                                            {{ formatoFecha(
-                                                renovacion.fechaFinAnterior
-                                            ) }}
-
-                                        </div>
-
-                                    </div>
-
-                                </td>
-
-                                <!-- Nueva vigencia -->
-
-                                <td class="px-4 py-4">
-
-                                    <div class="flex flex-col gap-1 whitespace-nowrap font-medium">
-
-                                        <div>
-
-                                            <span class="font-normal text-on-surface-variant">
-
-                                                Desde:
-
-                                            </span>
-
-                                            {{ formatoFecha(
-                                                renovacion.fechaInicioNueva
-                                            ) }}
-
-                                        </div>
-
-                                        <div>
-
-                                            <span class="font-normal text-on-surface-variant">
-
-                                                Hasta:
-
-                                            </span>
-
-                                            {{ formatoFecha(
-                                                renovacion.fechaFinNueva
-                                            ) }}
-
-                                        </div>
-
-                                    </div>
-
-                                </td>
-
-                                <!-- Monto anterior -->
-
-                                <td class="whitespace-nowrap px-4 py-4 text-right text-on-surface-variant">
-
-                                    {{ formatoMontoRenovacion(
-                                        renovacion.montoAnterior
+                                    {{ formatoFecha(
+                                    renovacion.fechaFinAnterior
                                     ) }}
 
-                                </td>
+                                </div>
 
-                                <!-- Nuevo monto -->
+                            </div>
 
-                                <td class="whitespace-nowrap px-4 py-4 text-right font-semibold">
+                        </td>
 
-                                    {{ formatoMontoRenovacion(
-                                        renovacion.montoNuevo
+                        <!-- Nueva vigencia -->
+
+                        <td class="px-4 py-4">
+
+                            <div class="flex flex-col gap-1 whitespace-nowrap font-medium">
+
+                                <div>
+
+                                    <span class="font-normal text-on-surface-variant">
+
+                                        Desde:
+
+                                    </span>
+
+                                    {{ formatoFecha(
+                                    renovacion.fechaInicioNueva
                                     ) }}
 
-                                </td>
+                                </div>
 
-                                <!-- Motivo -->
+                                <div>
 
-                                <td class="px-4 py-4">
+                                    <span class="font-normal text-on-surface-variant">
 
-                                    <div
-                                        class="max-w-64 truncate"
-                                        [matTooltip]="renovacion.motivo || 'Sin motivo registrado'">
+                                        Hasta:
 
-                                        {{ renovacion.motivo || '—' }}
+                                    </span>
 
-                                    </div>
+                                    {{ formatoFecha(
+                                    renovacion.fechaFinNueva
+                                    ) }}
 
-                                </td>
+                                </div>
 
-                            </tr>
+                            </div>
 
-                        }
+                        </td>
 
-                    </tbody>
+                        <!-- Monto anterior -->
 
-                </table>
+                        <td class="whitespace-nowrap px-4 py-4 text-right text-on-surface-variant">
 
-            </div>
+                            {{ formatoMontoRenovacion(
+                            renovacion.montoAnterior
+                            ) }}
 
-            <!-- Pie de tabla -->
+                        </td>
 
-            <div class="flex items-center justify-between border-t px-4 py-3 text-sm text-on-surface-variant">
+                        <!-- Nuevo monto -->
 
-                <span>
+                        <td class="whitespace-nowrap px-4 py-4 text-right font-semibold">
 
-                    Total de registros:
-                    {{ totalRenovaciones() }}
+                            {{ formatoMontoRenovacion(
+                            renovacion.montoNuevo
+                            ) }}
 
-                </span>
+                        </td>
 
-                <span>
+                        <!-- Motivo -->
 
-                    Ordenado de más reciente a más antiguo
+                        <td class="px-4 py-4">
 
-                </span>
+                            <div class="max-w-64 truncate" [matTooltip]="renovacion.motivo || 'Sin motivo registrado'">
 
-            </div>
+                                {{ renovacion.motivo || '—' }}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
 
         </div>
+
+        <!-- Pie de tabla -->
+
+        <div class="flex items-center justify-between border-t px-4 py-3 text-sm text-on-surface-variant">
+
+            <span>
+
+                Total de registros:
+                {{ totalRenovaciones() }}
+
+            </span>
+
+            <span>
+
+                Ordenado de más reciente a más antiguo
+
+            </span>
+
+        </div>
+
+    </div>
 
     }
 

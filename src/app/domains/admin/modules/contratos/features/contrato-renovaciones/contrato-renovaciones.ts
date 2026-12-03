@@ -2,9 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
     Component,
     computed,
+    DestroyRef,
     effect,
     inject,
     input,
+    output,
     signal,
     untracked,
 } from '@angular/core';
@@ -16,12 +18,18 @@ import { EmpresaContextoService }
     from '@/app/core/empresa-contexto.service';
 import { ContratoRenovacionesService }
     from '../../services/contrato-renovaciones.service';
-import { ContratoRenovacion }
+import { ContratoRenovacion, ContratoRenovacionResultado }
     from '../../types/contrato-renovacion.types';
 import {
     formatearFechaContrato,
     formatearMontoContrato,
 } from '../../utils/contrato.utils';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { AuthService } from '@/app/domains/auth/services/auth.services';
+import ContratoRenovacionDialog from '../contrato-renovacion-dialog/contrato-renovacion-dialog';
+import { ContratoRenovacionDialogData, ContratoRenovacionDialogResult } from '../../types/contrato-renovacion-dialog.types';
+import { AUTH_ROLES } from '@/app/domains/auth/constants/auth.roles';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
     selector: 'app-contrato-renovaciones',
@@ -41,6 +49,20 @@ export default class ContratoRenovacionesComponent {
     private readonly empresaContexto =
         inject(EmpresaContextoService);
 
+    private readonly dialog =
+        inject(MatDialog);
+
+    private readonly auth =
+        inject(AuthService);
+
+    private readonly destroyRef =
+        inject(DestroyRef);
+
+    private dialogoRenovacionRef?:
+        MatDialogRef<
+            ContratoRenovacionDialog,
+            ContratoRenovacionDialogResult
+        >;
     // =====================================================
     // INPUTS
     // =====================================================
@@ -57,6 +79,18 @@ export default class ContratoRenovacionesComponent {
     readonly visible =
         input<boolean>(true);
 
+    readonly permiteRenovar =
+        input<boolean>(false);
+
+    readonly ocupado =
+        input<boolean>(false);
+
+    readonly renovado =
+        output<ContratoRenovacionResultado>();
+
+    readonly renovacionEnCurso =
+        output<boolean>();
+
     // =====================================================
     // ESTADO
     // =====================================================
@@ -72,6 +106,26 @@ export default class ContratoRenovacionesComponent {
 
     private readonly recarga =
         signal(0);
+
+    protected readonly abriendoRenovacion =
+        signal(false);
+
+    protected readonly puedeGestionar =
+        computed(() =>
+
+            this.auth.hasAnyRole([
+                AUTH_ROLES.ADMINISTRADOR,
+                AUTH_ROLES.ADMIN_EMPRESA,
+
+            ])
+
+        );
+
+    protected readonly mostrarBotonRenovar =
+        computed(() =>
+            this.puedeGestionar() &&
+            this.permiteRenovar()
+        );
 
     // =====================================================
     // PROPIEDADES CALCULADAS
@@ -92,7 +146,7 @@ export default class ContratoRenovacionesComponent {
             !!this.contratoId() &&
             !!this.empresaId() &&
             this.empresaId() ===
-                this.empresaContexto.seleccionada()?.id
+            this.empresaContexto.seleccionada()?.id
         );
 
     protected readonly formatoFecha =
@@ -222,7 +276,14 @@ export default class ContratoRenovacionesComponent {
                             this.loading.set(false);
                         },
 
+
                     });
+                this.destroyRef.onDestroy(() => {
+                    this.dialogoRenovacionRef?.close();
+                    this.dialogoRenovacionRef =
+                        undefined;
+
+                });
             });
 
             onCleanup(() => {
@@ -238,20 +299,125 @@ export default class ContratoRenovacionesComponent {
     // ACCIONES
     // =====================================================
 
-    protected actualizar(): void {
+    protected abrirRenovacion(): void {
 
         if (
-            this.loading() ||
+
+            !this.mostrarBotonRenovar() ||
+
             !this.contextoValido() ||
-            !this.visible()
+
+            !this.visible() ||
+
+            this.loading() ||
+
+            this.ocupado() ||
+
+            this.abriendoRenovacion()
+
         ) {
             return;
         }
 
-        this.recarga.update(
-            valor => valor + 1
-        );
+        const contratoId =
+            this.contratoId();
+
+        const empresaId =
+            this.empresaId();
+
+        const data: ContratoRenovacionDialogData = {
+
+            contratoId,
+
+            empresaId,
+        };
+
+        this.abriendoRenovacion.set(true);
+
+        this.renovacionEnCurso.emit(true);
+
+        const dialogRef =
+            this.dialog.open<
+                ContratoRenovacionDialog,
+                ContratoRenovacionDialogData,
+                ContratoRenovacionDialogResult
+            >(
+                ContratoRenovacionDialog,
+                {
+                    data,
+                    width: '800px',
+                    maxWidth: '95vw',
+                    maxHeight: '95vh',
+                    disableClose: true,
+                    autoFocus: false,
+                    restoreFocus: true,
+                }
+            );
+
+        this.dialogoRenovacionRef =
+            dialogRef;
+
+        dialogRef.afterClosed()
+            .pipe(
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(resultado => {
+                this.dialogoRenovacionRef =
+                    undefined;
+                this.abriendoRenovacion.set(false);
+                this.renovacionEnCurso.emit(false);
+                if (!resultado) {
+                    return;
+                }
+                if (
+                    !this.esContextoVigente(
+                        empresaId,
+                        contratoId
+                    )
+                ) {
+                    return;
+                }
+                if (
+                    resultado.contrato.id !== contratoId ||
+                    resultado.contrato.empresaId !== empresaId ||
+                    resultado.renovacion.contratoId !== contratoId ||
+                    resultado.renovacion.empresaId !== empresaId
+                ) {
+
+                    this.errorMessage.set(
+                        'La renovación recibida no corresponde al contrato seleccionado.'
+                    );
+
+                    return;
+                }
+
+                this.renovado.emit(
+                    resultado
+                );
+
+                this.recarga.update(
+                    valor => valor + 1
+                );
+
+            });
     }
+
+    protected actualizar(): void {
+
+    if (
+        this.loading() ||
+        this.abriendoRenovacion() ||
+        this.ocupado() ||
+        !this.contextoValido() ||
+        !this.visible()
+    ) {
+        return;
+    }
+
+    this.recarga.update(
+        valor => valor + 1
+    );
+}
 
     // =====================================================
     // FORMATEADORES
@@ -330,7 +496,7 @@ export default class ContratoRenovacionesComponent {
             this.contratoId() === contratoId &&
 
             this.empresaContexto.seleccionada()?.id ===
-                empresaId
+            empresaId
         );
     }
 

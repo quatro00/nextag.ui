@@ -64,6 +64,7 @@ import ContratoOperacionDialog
 import ContratoRenovacionesComponent
     from '../contrato-renovaciones/contrato-renovaciones';
 import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
+import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.types';
 
 @Component({
     selector: 'app-contrato-detalle',
@@ -149,8 +150,11 @@ export default class ContratoDetalleComponent
 
     protected readonly pestanaSeleccionada =
         signal(0);
-        
+
     protected readonly indicePestanaRenovaciones = 3;
+
+    protected readonly renovacionEnCurso =
+        signal(false);
 
     private readonly empresaDetalle =
         signal<string | null>(null);
@@ -227,6 +231,8 @@ export default class ContratoDetalleComponent
         this.loading() ||
 
         this.confirmando() ||
+
+        this.renovacionEnCurso() ||
 
         this.operacionActual() !== null
 
@@ -322,13 +328,14 @@ export default class ContratoDetalleComponent
 
                 this.cerrarDialogoOperacion();
 
+                this.renovacionEnCurso.set(false);
+
                 this.pestanaSeleccionada.set(0);
 
                 this.cargarContrato(
                     empresaId,
                     contratoId,
                     false
-
                 );
             });
 
@@ -610,6 +617,63 @@ export default class ContratoDetalleComponent
             'editar',
 
         ]);
+    }
+
+    protected contratoRenovado(
+        resultado: ContratoRenovacionResultado
+    ): void {
+
+        const contratoActual =
+            this.contrato();
+
+        const empresaId =
+            this.empresaContexto.empresaId;
+
+        if (
+
+            !contratoActual ||
+
+            !empresaId ||
+
+            this.empresaDetalle() !== empresaId ||
+
+            contratoActual.id !== this.id() ||
+
+            resultado.contrato.id !== contratoActual.id ||
+
+            resultado.contrato.empresaId !== empresaId ||
+
+            resultado.renovacion.contratoId !== contratoActual.id ||
+
+            resultado.renovacion.empresaId !== empresaId
+
+        ) {
+            return;
+        }
+
+        this.contrato.set(
+            resultado.contrato
+        );
+
+        this.errorMessage.set(null);
+
+        this.successMessage.set(
+
+            `Renovación #${resultado.renovacion.numeroRenovacion} registrada correctamente.`
+
+        );
+
+        this.renovacionEnCurso.set(false);
+    }
+
+
+    protected cambiarEstadoRenovacion(
+        enCurso: boolean
+    ): void {
+
+        this.renovacionEnCurso.set(
+            enCurso
+        );
     }
 
     protected cambiarPestana(

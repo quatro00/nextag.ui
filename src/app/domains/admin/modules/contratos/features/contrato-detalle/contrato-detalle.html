@@ -6,8 +6,11 @@
 
         <div class="flex items-center gap-4">
 
-            <button matIconButton aria-label="Regresar al listado"
-                [disabled]="confirmando() || operacionActual() !== null" (click)="volver()">
+            <button matIconButton aria-label="Regresar al listado" [disabled]="
+    confirmando() ||
+    renovacionEnCurso() ||
+    operacionActual() !== null
+">
 
                 <mat-icon svgIcon="arrow-left" />
 
@@ -1105,7 +1108,14 @@
                         [visible]="
                 pestanaSeleccionada() ===
                 indicePestanaRenovaciones
+            " [permiteRenovar]="
+                acciones()?.renovar === true
+            " [ocupado]="ocupado()" (renovado)="
+                contratoRenovado($event)
+            " (renovacionEnCurso)="
+                cambiarEstadoRenovacion($event)
             ">
+
                     </app-contrato-renovaciones>
 
                 </ng-template>
