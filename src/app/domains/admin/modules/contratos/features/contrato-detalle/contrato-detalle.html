@@ -6,17 +6,15 @@
 
         <div class="flex items-center gap-4">
 
-            <button
-                matIconButton
-                aria-label="Regresar al listado"
-                [disabled]="confirmando() || operacionActual() !== null"
-                (click)="volver()">
+            <button matIconButton aria-label="Regresar al listado"
+                [disabled]="confirmando() || operacionActual() !== null" (click)="volver()">
 
                 <mat-icon svgIcon="arrow-left" />
 
             </button>
 
-            <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm">
+            <div
+                class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm">
 
                 <mat-icon svgIcon="clipboard-list" />
 
@@ -40,10 +38,7 @@
 
         </div>
 
-        <button
-            mat-stroked-button
-            [disabled]="ocupado() || !empresaContexto.empresaId"
-            (click)="actualizar()">
+        <button mat-stroked-button [disabled]="ocupado() || !empresaContexto.empresaId" (click)="actualizar()">
 
             Actualizar
 
@@ -55,21 +50,21 @@
 
     @if (errorMessage()) {
 
-        <div class="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400">
+    <div class="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400">
 
-            {{ errorMessage() }}
+        {{ errorMessage() }}
 
-        </div>
+    </div>
 
     }
 
     @if (successMessage()) {
 
-        <div class="mb-6 rounded-xl bg-green-50 p-4 text-sm text-green-700 dark:bg-green-900/20 dark:text-green-400">
+    <div class="mb-6 rounded-xl bg-green-50 p-4 text-sm text-green-700 dark:bg-green-900/20 dark:text-green-400">
 
-            {{ successMessage() }}
+        {{ successMessage() }}
 
-        </div>
+    </div>
 
     }
 
@@ -77,1084 +72,1063 @@
 
     @if (loading() || empresaContexto.cargando()) {
 
-        <div class="flex flex-col items-center gap-3 rounded-2xl border bg-surface p-12">
+    <div class="flex flex-col items-center gap-3 rounded-2xl border bg-surface p-12">
 
-            <mat-spinner diameter="36" />
+        <mat-spinner diameter="36" />
 
-            <span>
+        <span>
 
-                Cargando información del contrato...
+            Cargando información del contrato...
 
-            </span>
+        </span>
 
-        </div>
+    </div>
 
     } @else if (!empresaContexto.empresaId) {
 
-        <div class="rounded-2xl border bg-surface p-12 text-center text-on-surface-variant">
+    <div class="rounded-2xl border bg-surface p-12 text-center text-on-surface-variant">
 
-            <mat-icon svgIcon="building-2" />
+        <mat-icon svgIcon="building-2" />
 
-            <div class="mt-3 font-semibold">
+        <div class="mt-3 font-semibold">
 
-                Selecciona una empresa
-
-            </div>
+            Selecciona una empresa
 
         </div>
 
+    </div>
+
     } @else if (contrato(); as c) {
 
-        <!-- Encabezado del contrato -->
+    <!-- Encabezado del contrato -->
 
-        <section class="mb-6 rounded-2xl border bg-surface p-6 shadow-sm">
+    <section class="mb-6 rounded-2xl border bg-surface p-6 shadow-sm">
 
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
 
-                <div>
+            <div>
 
-                    <div class="mb-2 text-sm font-semibold text-primary">
+                <div class="mb-2 text-sm font-semibold text-primary">
 
-                        {{ c.numeroContrato }}
-
-                    </div>
-
-                    <div class="text-2xl font-bold">
-
-                        {{ c.nombre }}
-
-                    </div>
-
-                    <div class="mt-2 text-sm text-on-surface-variant">
-
-                        {{ c.tipoContratoNombre }}
-
-                    </div>
-
-                    <div class="mt-4 flex flex-wrap items-center gap-3">
-
-                        <span
-                            class="inline-flex rounded-full px-4 py-2 text-sm font-semibold"
-                            [class]="claseEstado(c)">
-
-                            {{ nombreEstado(c) }}
-
-                        </span>
-
-                        @if (c.renovacionAutomatica) {
-
-                            <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-
-                                Renovación automática
-
-                            </span>
-
-                        }
-
-                        @if (coberturaVigente(c)) {
-
-                            <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-
-                                Cobertura vigente
-
-                            </span>
-
-                        }
-
-                    </div>
+                    {{ c.numeroContrato }}
 
                 </div>
 
-                <!-- Acciones -->
+                <div class="text-2xl font-bold">
 
-                @if (acciones(); as a) {
+                    {{ c.nombre }}
 
-                    <div class="flex flex-wrap items-center gap-3">
+                </div>
 
-                        @if (a.editar) {
+                <div class="mt-2 text-sm text-on-surface-variant">
 
-                            <button
-                                mat-stroked-button
-                                [disabled]="ocupado()"
-                                (click)="editar()">
+                    {{ c.tipoContratoNombre }}
 
-                                <mat-icon svgIcon="pencil" />
+                </div>
 
-                                <span class="ml-2">
+                <div class="mt-4 flex flex-wrap items-center gap-3">
 
-                                    Editar
+                    <span class="inline-flex rounded-full px-4 py-2 text-sm font-semibold" [class]="claseEstado(c)">
 
-                                </span>
+                        {{ nombreEstado(c) }}
 
-                            </button>
+                    </span>
 
-                        }
+                    @if (c.renovacionAutomatica) {
 
-                        @if (a.activar) {
+                    <span
+                        class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
 
-                            <button
-                                mat-flat-button
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('activar')">
+                        Renovación automática
 
-                                Activar
+                    </span>
 
-                            </button>
+                    }
 
-                        }
+                    @if (coberturaVigente(c)) {
 
-                        @if (a.suspender) {
+                    <span
+                        class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
 
-                            <button
-                                mat-stroked-button
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('suspender')">
+                        Cobertura vigente
 
-                                Suspender
+                    </span>
 
-                            </button>
+                    }
 
-                        }
+                </div>
 
-                        @if (a.reanudar) {
+            </div>
 
-                            <button
-                                mat-flat-button
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('reanudar')">
+            <!-- Acciones -->
 
-                                Reanudar
+            @if (acciones(); as a) {
 
-                            </button>
+            <div class="flex flex-wrap items-center gap-3">
 
-                        }
+                @if (a.editar) {
 
-                        @if (a.finalizar) {
+                <button mat-stroked-button [disabled]="ocupado()" (click)="editar()">
 
-                            <button
-                                mat-stroked-button
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('finalizar')">
+                    <mat-icon svgIcon="pencil" />
 
-                                Finalizar
+                    <span class="ml-2">
 
-                            </button>
+                        Editar
 
-                        }
+                    </span>
 
-                        @if (a.cancelar) {
+                </button>
 
-                            <button
-                                mat-stroked-button
-                                class="!text-red-700 dark:!text-red-400"
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('cancelar')">
+                }
 
-                                Cancelar
+                @if (a.activar) {
 
-                            </button>
+                <button mat-flat-button [disabled]="ocupado()" (click)="solicitarOperacion('activar')">
 
-                        }
+                    Activar
 
-                        @if (a.eliminar) {
+                </button>
 
-                            <button
-                                mat-stroked-button
-                                class="!text-red-700 dark:!text-red-400"
-                                [disabled]="ocupado()"
-                                (click)="solicitarOperacion('eliminar')">
+                }
 
-                                Eliminar
+                @if (a.suspender) {
 
-                            </button>
+                <button mat-stroked-button [disabled]="ocupado()" (click)="solicitarOperacion('suspender')">
 
-                        }
+                    Suspender
 
-                    </div>
+                </button>
+
+                }
+
+                @if (a.reanudar) {
+
+                <button mat-flat-button [disabled]="ocupado()" (click)="solicitarOperacion('reanudar')">
+
+                    Reanudar
+
+                </button>
+
+                }
+
+                @if (a.finalizar) {
+
+                <button mat-stroked-button [disabled]="ocupado()" (click)="solicitarOperacion('finalizar')">
+
+                    Finalizar
+
+                </button>
+
+                }
+
+                @if (a.cancelar) {
+
+                <button mat-stroked-button class="!text-red-700 dark:!text-red-400" [disabled]="ocupado()"
+                    (click)="solicitarOperacion('cancelar')">
+
+                    Cancelar
+
+                </button>
+
+                }
+
+                @if (a.eliminar) {
+
+                <button mat-stroked-button class="!text-red-700 dark:!text-red-400" [disabled]="ocupado()"
+                    (click)="solicitarOperacion('eliminar')">
+
+                    Eliminar
+
+                </button>
 
                 }
 
             </div>
 
-            @if (operacionActual()) {
-
-                <div class="mt-5 flex items-center gap-3 rounded-xl border p-4">
-
-                    <mat-spinner diameter="20" />
-
-                    <span class="text-sm">
-
-                        Procesando operación...
-
-                    </span>
-
-                </div>
-
             }
 
-            @if (estadoCalculado()) {
+        </div>
 
-                <div class="mt-5 rounded-xl bg-orange-50 p-4 text-sm text-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
+        @if (operacionActual()) {
 
-                    El contrato ha vencido por fecha, aunque su estado registrado todavía es {{ c.estadoContratoNombre }}.
+        <div class="mt-5 flex items-center gap-3 rounded-xl border p-4">
 
-                </div>
+            <mat-spinner diameter="20" />
 
-            }
+            <span class="text-sm">
 
-            @if (motivoNoActivacion(); as motivo) {
+                Procesando operación...
 
-                <div class="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+            </span>
 
-                    <strong>No es posible activar:</strong>
+        </div>
 
-                    {{ motivo }}
+        }
 
-                </div>
+        @if (estadoCalculado()) {
 
-            }
+        <div
+            class="mt-5 rounded-xl bg-orange-50 p-4 text-sm text-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
 
-            @if (motivoNoEliminacion(); as motivo) {
+            El contrato ha vencido por fecha, aunque su estado registrado todavía es {{ c.estadoContratoNombre }}.
 
-                <div class="mt-4 text-sm text-on-surface-variant">
+        </div>
 
-                    {{ motivo }}
+        }
 
-                </div>
+        @if (motivoNoActivacion(); as motivo) {
 
-            }
+        <div class="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
 
-            @if (!c.activo) {
+            <strong>No es posible activar:</strong>
 
-                <div class="mt-5 rounded-xl bg-neutral-100 p-4 text-sm dark:bg-neutral-800">
+            {{ motivo }}
 
-                    Este contrato fue dado de baja. Su información se conserva exclusivamente para consulta.
+        </div>
 
-                </div>
+        }
 
-            }
+        @if (motivoNoEliminacion(); as motivo) {
 
-        </section>
+        <div class="mt-4 text-sm text-on-surface-variant">
 
-        <!-- Indicadores -->
+            {{ motivo }}
 
-        <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        </div>
 
-            <div class="rounded-2xl border bg-surface p-5 shadow-sm">
+        }
 
-                <div class="text-sm text-on-surface-variant">
+        @if (!c.activo) {
 
-                    Vigencia
+        <div class="mt-5 rounded-xl bg-neutral-100 p-4 text-sm dark:bg-neutral-800">
 
-                </div>
+            Este contrato fue dado de baja. Su información se conserva exclusivamente para consulta.
 
-                <div
-                    class="mt-3 text-lg font-bold"
-                    [class]="claseVigencia(c)">
+        </div>
 
-                    {{ textoVigencia(c) }}
+        }
 
-                </div>
+    </section>
+
+    <!-- Indicadores -->
+
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+        <div class="rounded-2xl border bg-surface p-5 shadow-sm">
+
+            <div class="text-sm text-on-surface-variant">
+
+                Vigencia
 
             </div>
 
-            <div class="rounded-2xl border bg-surface p-5 shadow-sm">
+            <div class="mt-3 text-lg font-bold" [class]="claseVigencia(c)">
 
-                <div class="text-sm text-on-surface-variant">
-
-                    Monto contractual
-
-                </div>
-
-                <div class="mt-3 text-xl font-bold">
-
-                    {{ formatoMonto(c.monto, c.moneda) }}
-
-                </div>
-
-                <div class="mt-1 text-xs text-on-surface-variant">
-
-                    {{ nombrePeriodicidad(c.periodicidadPago) }}
-
-                </div>
-
-            </div>
-
-            <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-
-                <div class="text-sm text-on-surface-variant">
-
-                    Activos asociados
-
-                </div>
-
-                <div class="mt-3 text-3xl font-bold">
-
-                    {{ c.totalActivosAsociados }}
-
-                </div>
-
-                <div class="mt-1 text-xs text-on-surface-variant">
-
-                    Asociaciones sin exclusión
-
-                </div>
-
-            </div>
-
-            <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-
-                <div class="text-sm text-on-surface-variant">
-
-                    Renovaciones
-
-                </div>
-
-                <div class="mt-3 text-3xl font-bold">
-
-                    {{ c.totalRenovaciones }}
-
-                </div>
-
-                <div class="mt-1 text-xs text-on-surface-variant">
-
-                    Renovaciones registradas
-
-                </div>
+                {{ textoVigencia(c) }}
 
             </div>
 
         </div>
 
-        <!-- Pestañas -->
+        <div class="rounded-2xl border bg-surface p-5 shadow-sm">
 
-        <section class="overflow-hidden rounded-2xl border bg-surface shadow-sm">
+            <div class="text-sm text-on-surface-variant">
 
-            <mat-tab-group
-                [selectedIndex]="pestanaSeleccionada()"
-                (selectedIndexChange)="cambiarPestana($event)">
+                Monto contractual
 
-                <!-- Resumen general -->
+            </div>
 
-                <mat-tab label="Resumen general">
+            <div class="mt-3 text-xl font-bold">
 
-                    <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
+                {{ formatoMonto(c.monto, c.moneda) }}
 
-                        <!-- Información general -->
+            </div>
 
-                        <div class="rounded-xl border p-5">
+            <div class="mt-1 text-xs text-on-surface-variant">
 
-                            <div class="mb-5 text-lg font-semibold">
+                {{ nombrePeriodicidad(c.periodicidadPago) }}
 
-                                Información general
+            </div>
 
-                            </div>
+        </div>
 
-                            <dl class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border bg-surface p-5 shadow-sm">
 
-                                <div>
+            <div class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                Activos asociados
 
-                                        Número de contrato
+            </div>
 
-                                    </dt>
+            <div class="mt-3 text-3xl font-bold">
 
-                                    <dd class="mt-1 font-medium">
+                {{ c.totalActivosAsociados }}
 
-                                        {{ c.numeroContrato }}
+            </div>
 
-                                    </dd>
+            <div class="mt-1 text-xs text-on-surface-variant">
 
-                                </div>
+                Asociaciones sin exclusión
 
-                                <div>
+            </div>
 
-                                    <dt class="text-sm text-on-surface-variant">
+        </div>
 
-                                        Tipo de contrato
+        <div class="rounded-2xl border bg-surface p-5 shadow-sm">
 
-                                    </dt>
+            <div class="text-sm text-on-surface-variant">
 
-                                    <dd class="mt-1 font-medium">
+                Renovaciones
 
-                                        {{ c.tipoContratoNombre }}
+            </div>
 
-                                    </dd>
+            <div class="mt-3 text-3xl font-bold">
 
-                                </div>
+                {{ c.totalRenovaciones }}
 
-                                <div class="md:col-span-2">
+            </div>
 
-                                    <dt class="text-sm text-on-surface-variant">
+            <div class="mt-1 text-xs text-on-surface-variant">
 
-                                        Nombre
+                Renovaciones registradas
 
-                                    </dt>
+            </div>
 
-                                    <dd class="mt-1 font-medium">
+        </div>
 
-                                        {{ c.nombre }}
+    </div>
 
-                                    </dd>
+    <!-- Pestañas -->
 
-                                </div>
+    <section class="overflow-hidden rounded-2xl border bg-surface shadow-sm">
 
-                                <div class="md:col-span-2">
+        <mat-tab-group [selectedIndex]="pestanaSeleccionada()" (selectedIndexChange)="cambiarPestana($event)">
 
-                                    <dt class="text-sm text-on-surface-variant">
+            <!-- Resumen general -->
 
-                                        Descripción
+            <mat-tab label="Resumen general">
 
-                                    </dt>
+                <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
-                                    <dd class="mt-2 whitespace-pre-wrap break-words">
+                    <!-- Información general -->
 
-                                        {{ c.descripcion || 'Sin descripción' }}
+                    <div class="rounded-xl border p-5">
 
-                                    </dd>
+                        <div class="mb-5 text-lg font-semibold">
 
-                                </div>
-
-                            </dl>
+                            Información general
 
                         </div>
 
-                        <!-- Vigencia -->
+                        <dl class="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-                        <div class="rounded-xl border p-5">
+                            <div>
 
-                            <div class="mb-5 text-lg font-semibold">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                Vigencia
+                                    Número de contrato
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.numeroContrato }}
+
+                                </dd>
 
                             </div>
 
-                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Tipo de contrato
 
-                                        Fecha de inicio
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-1 font-medium">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ c.tipoContratoNombre }}
 
-                                        {{ formatoFecha(c.fechaInicio) }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                            <div class="md:col-span-2">
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Nombre
 
-                                        Fecha de fin
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-1 font-medium">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ c.nombre }}
 
-                                        {{ c.fechaFin
-                                            ? formatoFecha(c.fechaFin)
-                                            : 'Indefinida' }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                            <div class="md:col-span-2">
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Descripción
 
-                                        Fecha de firma
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-2 whitespace-pre-wrap break-words">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ c.descripcion || 'Sin descripción' }}
 
-                                        {{ formatoFecha(c.fechaFirma) }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                        </dl>
 
-                                <div>
+                    </div>
 
-                                    <dt class="text-sm text-on-surface-variant">
+                    <!-- Vigencia -->
 
-                                        Situación actual
+                    <div class="rounded-xl border p-5">
 
-                                    </dt>
+                        <div class="mb-5 text-lg font-semibold">
 
-                                    <dd
-                                        class="mt-1"
-                                        [class]="claseVigencia(c)">
-
-                                        {{ textoVigencia(c) }}
-
-                                    </dd>
-
-                                </div>
-
-                            </dl>
+                            Vigencia
 
                         </div>
 
-                        <!-- Relaciones comerciales -->
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                        <div class="rounded-xl border p-5">
+                            <div>
 
-                            <div class="mb-5 text-lg font-semibold">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                Relaciones comerciales
+                                    Fecha de inicio
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ formatoFecha(c.fechaInicio) }}
+
+                                </dd>
 
                             </div>
 
-                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Fecha de fin
 
-                                        Cliente
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-1 font-medium">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ c.fechaFin
+                                    ? formatoFecha(c.fechaFin)
+                                    : 'Indefinida' }}
 
-                                        {{ c.clienteNombre || 'Sin cliente asociado' }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                            <div>
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Fecha de firma
 
-                                        Proveedor
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-1 font-medium">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ formatoFecha(c.fechaFirma) }}
 
-                                        {{ c.proveedorNombre || 'Sin proveedor asociado' }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                            <div>
 
-                            </dl>
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Situación actual
+
+                                </dt>
+
+                                <dd class="mt-1" [class]="claseVigencia(c)">
+
+                                    {{ textoVigencia(c) }}
+
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                    <!-- Relaciones comerciales -->
+
+                    <div class="rounded-xl border p-5">
+
+                        <div class="mb-5 text-lg font-semibold">
+
+                            Relaciones comerciales
 
                         </div>
 
-                        <!-- Renovación -->
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                        <div class="rounded-xl border p-5">
+                            <div>
 
-                            <div class="mb-5 text-lg font-semibold">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                Renovación
+                                    Cliente
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.clienteNombre || 'Sin cliente asociado' }}
+
+                                </dd>
 
                             </div>
 
-                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
 
-                                <div>
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Proveedor
 
-                                        Renovación automática
+                                </dt>
 
-                                    </dt>
+                                <dd class="mt-1 font-medium">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ c.proveedorNombre || 'Sin proveedor asociado' }}
 
-                                        {{ textoBooleano(c.renovacionAutomatica) }}
+                                </dd>
 
-                                    </dd>
+                            </div>
 
-                                </div>
+                        </dl>
 
-                                <div>
+                    </div>
 
-                                    <dt class="text-sm text-on-surface-variant">
+                    <!-- Renovación -->
 
-                                        Días de aviso de no renovación
+                    <div class="rounded-xl border p-5">
 
-                                    </dt>
+                        <div class="mb-5 text-lg font-semibold">
 
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.diasAvisoNoRenovacion ?? 'No definido' }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div class="sm:col-span-2">
-
-                                    <div class="text-sm text-on-surface-variant">
-
-                                        La renovación automática corresponde a una condición contractual. Nextag no modificará automáticamente las fechas de vigencia.
-
-                                    </div>
-
-                                </div>
-
-                            </dl>
+                            Renovación
 
                         </div>
 
-                        <!-- Cancelación y finalización -->
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                        @if (c.fechaCancelacion || c.fechaFinalizacion) {
+                            <div>
 
-                            <div class="rounded-xl border p-5 xl:col-span-2">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                <div class="mb-5 text-lg font-semibold">
+                                    Renovación automática
 
-                                    Cierre del contrato
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ textoBooleano(c.renovacionAutomatica) }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Días de aviso de no renovación
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.diasAvisoNoRenovacion ?? 'No definido' }}
+
+                                </dd>
+
+                            </div>
+
+                            <div class="sm:col-span-2">
+
+                                <div class="text-sm text-on-surface-variant">
+
+                                    La renovación automática corresponde a una condición contractual. Nextag no
+                                    modificará automáticamente las fechas de vigencia.
 
                                 </div>
 
-                                @if (c.fechaCancelacion) {
+                            </div>
 
-                                    <div class="mb-4">
+                        </dl>
 
-                                        <div class="text-sm text-on-surface-variant">
+                    </div>
 
-                                            Fecha de cancelación
+                    <!-- Cancelación y finalización -->
 
-                                        </div>
+                    @if (c.fechaCancelacion || c.fechaFinalizacion) {
 
-                                        <div class="mt-1 font-medium">
+                    <div class="rounded-xl border p-5 xl:col-span-2">
 
-                                            {{ formatoFechaHora(c.fechaCancelacion) }}
+                        <div class="mb-5 text-lg font-semibold">
 
-                                        </div>
+                            Cierre del contrato
 
-                                    </div>
+                        </div>
 
-                                    <div class="rounded-lg bg-red-50 p-4 dark:bg-red-900/20">
+                        @if (c.fechaCancelacion) {
 
-                                        <div class="font-semibold text-red-700 dark:text-red-400">
+                        <div class="mb-4">
 
-                                            Motivo de cancelación
+                            <div class="text-sm text-on-surface-variant">
 
-                                        </div>
-
-                                        <div class="mt-2 whitespace-pre-wrap break-words">
-
-                                            {{ c.motivoCancelacion || 'Sin motivo registrado' }}
-
-                                        </div>
-
-                                    </div>
-
-                                }
-
-                                @if (c.fechaFinalizacion) {
-
-                                    <div class="mt-4">
-
-                                        <div class="text-sm text-on-surface-variant">
-
-                                            Fecha de finalización
-
-                                        </div>
-
-                                        <div class="mt-1 font-medium">
-
-                                            {{ formatoFechaHora(c.fechaFinalizacion) }}
-
-                                        </div>
-
-                                    </div>
-
-                                }
+                                Fecha de cancelación
 
                             </div>
+
+                            <div class="mt-1 font-medium">
+
+                                {{ formatoFechaHora(c.fechaCancelacion) }}
+
+                            </div>
+
+                        </div>
+
+                        <div class="rounded-lg bg-red-50 p-4 dark:bg-red-900/20">
+
+                            <div class="font-semibold text-red-700 dark:text-red-400">
+
+                                Motivo de cancelación
+
+                            </div>
+
+                            <div class="mt-2 whitespace-pre-wrap break-words">
+
+                                {{ c.motivoCancelacion || 'Sin motivo registrado' }}
+
+                            </div>
+
+                        </div>
+
+                        }
+
+                        @if (c.fechaFinalizacion) {
+
+                        <div class="mt-4">
+
+                            <div class="text-sm text-on-surface-variant">
+
+                                Fecha de finalización
+
+                            </div>
+
+                            <div class="mt-1 font-medium">
+
+                                {{ formatoFechaHora(c.fechaFinalizacion) }}
+
+                            </div>
+
+                        </div>
 
                         }
 
                     </div>
 
-                </mat-tab>
+                    }
 
-                <!-- Información contractual -->
+                </div>
 
-                <mat-tab label="Información contractual">
+            </mat-tab>
 
-                    <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
+            <!-- Información contractual -->
 
-                        <!-- Condiciones económicas -->
+            <mat-tab label="Información contractual">
 
-                        <div class="rounded-xl border p-5">
+                <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
-                            <div class="mb-5 text-lg font-semibold">
+                    <!-- Condiciones económicas -->
 
-                                Condiciones económicas
+                    <div class="rounded-xl border p-5">
 
-                            </div>
+                        <div class="mb-5 text-lg font-semibold">
 
-                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Monto
-
-                                    </dt>
-
-                                    <dd class="mt-1 text-lg font-semibold">
-
-                                        {{ formatoMonto(c.monto, c.moneda) }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Moneda
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.moneda }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Periodicidad de pago
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ nombrePeriodicidad(c.periodicidadPago) }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Día de pago
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.diaPago ?? 'No definido' }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Incluye impuestos
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ textoBooleano(c.incluyeImpuestos) }}
-
-                                    </dd>
-
-                                </div>
-
-                            </dl>
+                            Condiciones económicas
 
                         </div>
 
-                        <!-- Cobertura -->
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                        <div class="rounded-xl border p-5">
+                            <div>
 
-                            <div class="mb-5 text-lg font-semibold">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                Cobertura de servicios
+                                    Monto
+
+                                </dt>
+
+                                <dd class="mt-1 text-lg font-semibold">
+
+                                    {{ formatoMonto(c.monto, c.moneda) }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Moneda
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.moneda }}
+
+                                </dd>
 
                             </div>
 
-                            <div class="flex flex-col divide-y">
+                            <div>
 
-                                <div class="flex items-center justify-between gap-3 py-3">
+                                <dt class="text-sm text-on-surface-variant">
 
-                                    <span>
+                                    Periodicidad de pago
 
-                                        Mantenimiento preventivo
+                                </dt>
 
-                                    </span>
+                                <dd class="mt-1 font-medium">
 
-                                    <span class="font-semibold">
+                                    {{ nombrePeriodicidad(c.periodicidadPago) }}
 
-                                        {{ textoBooleano(c.incluyePreventivo) }}
-
-                                    </span>
-
-                                </div>
-
-                                <div class="flex items-center justify-between gap-3 py-3">
-
-                                    <span>
-
-                                        Mantenimiento correctivo
-
-                                    </span>
-
-                                    <span class="font-semibold">
-
-                                        {{ textoBooleano(c.incluyeCorrectivo) }}
-
-                                    </span>
-
-                                </div>
-
-                                <div class="flex items-center justify-between gap-3 py-3">
-
-                                    <span>
-
-                                        Refacciones
-
-                                    </span>
-
-                                    <span class="font-semibold">
-
-                                        {{ textoBooleano(c.incluyeRefacciones) }}
-
-                                    </span>
-
-                                </div>
-
-                                <div class="flex items-center justify-between gap-3 py-3">
-
-                                    <span>
-
-                                        Mano de obra
-
-                                    </span>
-
-                                    <span class="font-semibold">
-
-                                        {{ textoBooleano(c.incluyeManoObra) }}
-
-                                    </span>
-
-                                </div>
+                                </dd>
 
                             </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Día de pago
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.diaPago ?? 'No definido' }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Incluye impuestos
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ textoBooleano(c.incluyeImpuestos) }}
+
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                    <!-- Cobertura -->
+
+                    <div class="rounded-xl border p-5">
+
+                        <div class="mb-5 text-lg font-semibold">
+
+                            Cobertura de servicios
 
                         </div>
 
-                        <!-- SLA -->
+                        <div class="flex flex-col divide-y">
 
-                        <div class="rounded-xl border p-5 xl:col-span-2">
+                            <div class="flex items-center justify-between gap-3 py-3">
 
-                            <div class="mb-5 text-lg font-semibold">
+                                <span>
 
-                                Niveles de servicio (SLA)
+                                    Mantenimiento preventivo
 
-                            </div>
+                                </span>
 
-                            <dl class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                <span class="font-semibold">
 
-                                <div>
+                                    {{ textoBooleano(c.incluyePreventivo) }}
 
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Tiempo de respuesta
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.tiempoRespuestaHoras !== null
-                                            ? c.tiempoRespuestaHoras + ' horas'
-                                            : 'No definido' }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Horario de atención
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.horarioAtencion || 'No definido' }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Servicios incluidos
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ c.serviciosIncluidos ?? 'No definido' }}
-
-                                    </dd>
-
-                                </div>
-
-                            </dl>
-
-                        </div>
-
-                        <!-- Condiciones de servicio -->
-
-                        <div class="rounded-xl border p-5 xl:col-span-2">
-
-                            <div class="mb-4 text-lg font-semibold">
-
-                                Condiciones del servicio
+                                </span>
 
                             </div>
 
-                            <div class="whitespace-pre-wrap break-words">
+                            <div class="flex items-center justify-between gap-3 py-3">
 
-                                {{ c.condicionesServicio || 'Sin condiciones adicionales registradas.' }}
+                                <span>
 
-                            </div>
+                                    Mantenimiento correctivo
 
-                        </div>
+                                </span>
 
-                        <!-- Observaciones -->
+                                <span class="font-semibold">
 
-                        <div class="rounded-xl border p-5 xl:col-span-2">
+                                    {{ textoBooleano(c.incluyeCorrectivo) }}
 
-                            <div class="mb-4 text-lg font-semibold">
-
-                                Observaciones
+                                </span>
 
                             </div>
 
-                            <div class="whitespace-pre-wrap break-words">
+                            <div class="flex items-center justify-between gap-3 py-3">
 
-                                {{ c.observaciones || 'Sin observaciones.' }}
+                                <span>
 
-                            </div>
+                                    Refacciones
 
-                        </div>
+                                </span>
 
-                        <!-- Auditoría -->
+                                <span class="font-semibold">
 
-                        <div class="rounded-xl border p-5 xl:col-span-2">
+                                    {{ textoBooleano(c.incluyeRefacciones) }}
 
-                            <div class="mb-5 text-lg font-semibold">
-
-                                Información de auditoría
+                                </span>
 
                             </div>
 
-                            <dl class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div class="flex items-center justify-between gap-3 py-3">
 
-                                <div>
+                                <span>
 
-                                    <dt class="text-sm text-on-surface-variant">
+                                    Mano de obra
 
-                                        Fecha de creación
+                                </span>
 
-                                    </dt>
+                                <span class="font-semibold">
 
-                                    <dd class="mt-1 font-medium">
+                                    {{ textoBooleano(c.incluyeManoObra) }}
 
-                                        {{ formatoFechaHora(c.fechaCreacion) }}
+                                </span>
 
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Última actualización
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ formatoFechaHora(c.fechaActualizacion) }}
-
-                                    </dd>
-
-                                </div>
-
-                            </dl>
+                            </div>
 
                         </div>
 
                     </div>
 
-                </mat-tab>
+                    <!-- SLA -->
 
-                <!-- Próximos módulos -->
+                    <div class="rounded-xl border p-5 xl:col-span-2">
 
-                <mat-tab
-                    label="Activos asociados"
-                    disabled>
-                </mat-tab>
+                        <div class="mb-5 text-lg font-semibold">
 
-                <mat-tab
-                    label="Renovaciones"
-                    disabled>
-                </mat-tab>
+                            Niveles de servicio (SLA)
 
-                <mat-tab
-                    label="Documentos adjuntos"
-                    disabled>
-                </mat-tab>
+                        </div>
 
-                <mat-tab
-                    label="Alertas"
-                    disabled>
-                </mat-tab>
+                        <dl class="grid grid-cols-1 gap-4 md:grid-cols-3">
 
-            </mat-tab-group>
+                            <div>
 
-        </section>
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Tiempo de respuesta
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.tiempoRespuestaHoras !== null
+                                    ? c.tiempoRespuestaHoras + ' horas'
+                                    : 'No definido' }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Horario de atención
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.horarioAtencion || 'No definido' }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Servicios incluidos
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ c.serviciosIncluidos ?? 'No definido' }}
+
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                    <!-- Condiciones de servicio -->
+
+                    <div class="rounded-xl border p-5 xl:col-span-2">
+
+                        <div class="mb-4 text-lg font-semibold">
+
+                            Condiciones del servicio
+
+                        </div>
+
+                        <div class="whitespace-pre-wrap break-words">
+
+                            {{ c.condicionesServicio || 'Sin condiciones adicionales registradas.' }}
+
+                        </div>
+
+                    </div>
+
+                    <!-- Observaciones -->
+
+                    <div class="rounded-xl border p-5 xl:col-span-2">
+
+                        <div class="mb-4 text-lg font-semibold">
+
+                            Observaciones
+
+                        </div>
+
+                        <div class="whitespace-pre-wrap break-words">
+
+                            {{ c.observaciones || 'Sin observaciones.' }}
+
+                        </div>
+
+                    </div>
+
+                    <!-- Auditoría -->
+
+                    <div class="rounded-xl border p-5 xl:col-span-2">
+
+                        <div class="mb-5 text-lg font-semibold">
+
+                            Información de auditoría
+
+                        </div>
+
+                        <dl class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Fecha de creación
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ formatoFechaHora(c.fechaCreacion) }}
+
+                                </dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt class="text-sm text-on-surface-variant">
+
+                                    Última actualización
+
+                                </dt>
+
+                                <dd class="mt-1 font-medium">
+
+                                    {{ formatoFechaHora(c.fechaActualizacion) }}
+
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                </div>
+
+            </mat-tab>
+
+            <!-- Próximos módulos -->
+
+            <mat-tab label="Activos asociados" disabled>
+            </mat-tab>
+
+            <mat-tab label="Renovaciones">
+
+                <ng-template matTabContent>
+
+                    <app-contrato-renovaciones [contratoId]="c.id" [empresaId]="c.empresaId" [moneda]="c.moneda"
+                        [visible]="
+                pestanaSeleccionada() ===
+                indicePestanaRenovaciones
+            ">
+                    </app-contrato-renovaciones>
+
+                </ng-template>
+
+            </mat-tab>
+
+            <mat-tab label="Documentos adjuntos" disabled>
+            </mat-tab>
+
+            <mat-tab label="Alertas" disabled>
+            </mat-tab>
+
+        </mat-tab-group>
+
+    </section>
 
     } @else if (!errorMessage()) {
 
-        <div class="rounded-2xl border bg-surface p-12 text-center text-on-surface-variant">
+    <div class="rounded-2xl border bg-surface p-12 text-center text-on-surface-variant">
 
-            No hay información disponible del contrato.
+        No hay información disponible del contrato.
 
-        </div>
+    </div>
 
     }
 

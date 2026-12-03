@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-
 import {
     Component,
     computed,
@@ -10,56 +9,44 @@ import {
     signal,
     untracked,
 } from '@angular/core';
-
 import {
     ActivatedRoute,
     Router,
 } from '@angular/router';
-
 import {
     takeUntilDestroyed,
     toSignal,
 } from '@angular/core/rxjs-interop';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-
 import {
     firstValueFrom,
     map,
     Observable,
     Subscription,
 } from 'rxjs';
-
 import { EmpresaContextoService } from '@/app/core/empresa-contexto.service';
-
 import { AUTH_ROLES } from '@/app/domains/auth/constants/auth.roles';
 import { AuthService } from '@/app/domains/auth/services/auth.services';
-
 import { ContratosService } from '../../services/contratos.service';
-
 import {
     ContratoDetalle,
 } from '../../types/contrato.types';
-
 import {
     ContratoOperacion,
     ContratoOperacionDialogData,
     ContratoOperacionDialogResult,
 } from '../../types/contrato-operacion.types';
-
 import {
     ESTADOS_CONTRATO,
 } from '../../constants/estados-contrato.constants';
-
 import {
     obtenerNombrePeriodicidad,
 } from '../../constants/periodicidades-pago.constants';
-
 import {
     obtenerAccionesPermitidasContratoDetalle,
     obtenerEstadoEfectivoContrato,
@@ -72,9 +59,10 @@ import {
     formatearMontoContrato,
     obtenerTextoBooleanoContrato,
 } from '../../utils/contrato.utils';
-
 import ContratoOperacionDialog
     from '../contrato-operacion-dialog/contrato-operacion-dialog';
+import ContratoRenovacionesComponent
+    from '../contrato-renovaciones/contrato-renovaciones';
 import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 
 @Component({
@@ -88,6 +76,7 @@ import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
         MatProgressSpinnerModule,
         MatTooltipModule,
         MatTabsModule,
+        ContratoRenovacionesComponent,
     ],
 })
 export default class ContratoDetalleComponent
@@ -160,6 +149,8 @@ export default class ContratoDetalleComponent
 
     protected readonly pestanaSeleccionada =
         signal(0);
+        
+    protected readonly indicePestanaRenovaciones = 3;
 
     private readonly empresaDetalle =
         signal<string | null>(null);
