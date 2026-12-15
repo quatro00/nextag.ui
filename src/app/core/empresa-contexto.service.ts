@@ -23,6 +23,12 @@ export class EmpresaContextoService {
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly bloqueosCambioEmpresa = new Map<symbol, string>();
+  private readonly cambioEmpresaBloqueadoSignal = signal(false);
+  readonly cambioEmpresaBloqueado = this.cambioEmpresaBloqueadoSignal.asReadonly();
+  private readonly motivoBloqueoSignal = signal<string | null>(null);
+  readonly motivoBloqueoCambioEmpresa = this.motivoBloqueoSignal.asReadonly();
+
   get empresaId(): string | null {
     return this.seleccionada()?.id ?? null;
   }
@@ -62,17 +68,102 @@ export class EmpresaContextoService {
     }
   }
 
-  seleccionar(empresaId: string): boolean {
-    const empresa = this.empresas().find(x => x.id === empresaId);
-    if (!empresa || empresa.id === this.empresaId) return false;
+  bloquearCambioEmpresa(
+    motivo: string
+  ): symbol {
 
-    this.seleccionada.set(empresa);
-    const usuarioId = this.auth.user()?.id;
-    if (usuarioId) this.storage.setItem(`nextag.empresa.${usuarioId}`, empresa.id);
+    const token =
+      Symbol('bloqueo-cambio-empresa');
+
+    this.bloqueosCambioEmpresa.set(
+
+      token,
+
+      motivo.trim() ||
+      'Existe una operación en curso.'
+
+    );
+
+    this.actualizarEstadoBloqueos();
+
+    return token;
+  }
+
+  desbloquearCambioEmpresa(
+    token: symbol
+  ): void {
+
+    this.bloqueosCambioEmpresa.delete(
+      token
+    );
+
+    this.actualizarEstadoBloqueos();
+  }
+
+  private actualizarEstadoBloqueos(): void {
+
+    const bloqueado =
+      this.bloqueosCambioEmpresa.size > 0;
+
+    this.cambioEmpresaBloqueadoSignal.set(
+      bloqueado
+    );
+
+    const motivo =
+      this.bloqueosCambioEmpresa
+        .values()
+        .next()
+        .value ?? null;
+
+    this.motivoBloqueoSignal.set(
+      motivo
+    );
+  }
+
+  seleccionar(
+    empresaId: string
+  ): boolean {
+
+    if (this.cambioEmpresaBloqueado()) {
+      return false;
+    }
+
+    const empresa =
+      this.empresas().find(
+        x => x.id === empresaId
+      );
+
+    if (
+      !empresa ||
+      empresa.id === this.empresaId
+    ) {
+      return false;
+    }
+
+    this.seleccionada.set(
+      empresa
+    );
+
+    const usuarioId =
+      this.auth.user()?.id;
+
+    if (usuarioId) {
+
+      this.storage.setItem(
+
+        `nextag.empresa.${usuarioId}`,
+
+        empresa.id
+
+      );
+    }
+
     return true;
   }
 
   limpiar(): void {
+    this.bloqueosCambioEmpresa.clear();
+    this.actualizarEstadoBloqueos();
     this.empresas.set([]);
     this.seleccionada.set(null);
     this.error.set(null);

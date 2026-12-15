@@ -71,6 +71,10 @@ export default class ContratoRenovacionesComponent {
             ContratoRenovacionDetalleDialog,
             void
         >;
+
+    private tokenBloqueoEmpresa?: symbol;
+
+    private destruido = false;
     // =====================================================
     // INPUTS
     // =====================================================
@@ -99,6 +103,8 @@ export default class ContratoRenovacionesComponent {
     readonly renovacionEnCurso =
         output<boolean>();
 
+    readonly requiereActualizarContrato =
+        output<'conflicto' | 'resultado-incierto'>();
     // =====================================================
     // ESTADO
     // =====================================================
@@ -302,15 +308,25 @@ export default class ContratoRenovacionesComponent {
         });
         this.destroyRef.onDestroy(() => {
 
-            this.dialogoRenovacionRef?.close();
+            this.destruido = true;
+
+            const dialogoRenovacion =
+                this.dialogoRenovacionRef;
+
+            const dialogoDetalle =
+                this.dialogoDetalleRef;
 
             this.dialogoRenovacionRef =
                 undefined;
 
-            this.dialogoDetalleRef?.close();
-
             this.dialogoDetalleRef =
                 undefined;
+
+            dialogoRenovacion?.close();
+
+            dialogoDetalle?.close();
+
+            this.liberarContextoRenovacion();
 
         });
     }
@@ -458,9 +474,58 @@ export default class ContratoRenovacionesComponent {
         }
     }
 
+    private bloquearContextoRenovacion(): void {
+
+        if (this.tokenBloqueoEmpresa) {
+            return;
+        }
+
+        this.tokenBloqueoEmpresa =
+
+            this.empresaContexto.bloquearCambioEmpresa(
+
+                'Existe una renovación de contrato en curso. Cierra el formulario antes de cambiar de empresa.'
+
+            );
+    }
+
+    private liberarContextoRenovacion(): void {
+
+        const token =
+            this.tokenBloqueoEmpresa;
+
+        this.tokenBloqueoEmpresa =
+            undefined;
+
+        if (token) {
+
+            this.empresaContexto
+                .desbloquearCambioEmpresa(token);
+        }
+    }
+
+    private finalizarEstadoRenovacion(): void {
+
+        this.dialogoRenovacionRef =
+            undefined;
+
+        this.liberarContextoRenovacion();
+
+        this.abriendoRenovacion.set(false);
+
+        if (!this.destruido) {
+
+            this.renovacionEnCurso.emit(
+                false
+            );
+        }
+    }
+
     protected abrirRenovacion(): void {
 
         if (
+
+            this.destruido ||
 
             !this.mostrarBotonRenovar() ||
 
@@ -491,76 +556,156 @@ export default class ContratoRenovacionesComponent {
             contratoId,
 
             empresaId,
+
         };
 
-        this.abriendoRenovacion.set(true);
+        this.abriendoRenovacion.set(
+            true
+        );
 
-        this.renovacionEnCurso.emit(true);
+        this.bloquearContextoRenovacion();
 
-        const dialogRef =
-            this.dialog.open<
-                ContratoRenovacionDialog,
-                ContratoRenovacionDialogData,
-                ContratoRenovacionDialogResult
-            >(
-                ContratoRenovacionDialog,
-                {
-                    data,
-                    width: '800px',
-                    maxWidth: '95vw',
-                    maxHeight: '95vh',
-                    disableClose: true,
-                    autoFocus: false,
-                    restoreFocus: true,
-                }
-            );
+        this.renovacionEnCurso.emit(
+            true
+        );
 
-        this.dialogoRenovacionRef =
-            dialogRef;
+        try {
 
-        dialogRef.afterClosed()
-            .pipe(
-                takeUntilDestroyed(this.destroyRef)
-            )
-            .subscribe(resultado => {
-                this.dialogoRenovacionRef =
-                    undefined;
-                this.abriendoRenovacion.set(false);
-                this.renovacionEnCurso.emit(false);
-                if (!resultado) {
-                    return;
-                }
-                if (
-                    !this.esContextoVigente(
-                        empresaId,
-                        contratoId
-                    )
-                ) {
-                    return;
-                }
-                if (
-                    resultado.contrato.id !== contratoId ||
-                    resultado.contrato.empresaId !== empresaId ||
-                    resultado.renovacion.contratoId !== contratoId ||
-                    resultado.renovacion.empresaId !== empresaId
-                ) {
+            const dialogRef =
+                this.dialog.open<
 
-                    this.errorMessage.set(
-                        'La renovación recibida no corresponde al contrato seleccionado.'
+                    ContratoRenovacionDialog,
+
+                    ContratoRenovacionDialogData,
+
+                    ContratoRenovacionDialogResult
+
+                >(
+
+                    ContratoRenovacionDialog,
+
+                    {
+
+                        data,
+
+                        width: '800px',
+
+                        maxWidth: '95vw',
+
+                        maxHeight: '95vh',
+
+                        disableClose: true,
+
+                        closeOnNavigation: false,
+
+                        autoFocus: false,
+
+                        restoreFocus: true,
+
+                    }
+
+                );
+
+            this.dialogoRenovacionRef =
+                dialogRef;
+
+            dialogRef.afterClosed()
+
+                .pipe(
+                    takeUntilDestroyed(this.destroyRef)
+                )
+
+                .subscribe(respuesta => {
+
+                    this.finalizarEstadoRenovacion();
+
+                    if (
+
+                        this.destruido ||
+
+                        !this.esMismoContrato(
+                            empresaId,
+                            contratoId
+                        )
+
+                    ) {
+                        return;
+                    }
+
+                    if (!respuesta) {
+
+                        this.requiereActualizarContrato.emit(
+                            'resultado-incierto'
+                        );
+
+                        return;
+                    }
+
+                    if (respuesta.tipo === 'cancelada') {
+
+                        return;
+                    }
+
+                    if (
+                        respuesta.tipo ===
+                        'requiere-recarga'
+                    ) {
+
+                        this.requiereActualizarContrato.emit(
+                            respuesta.motivo
+                        );
+
+                        return;
+                    }
+
+                    const resultado =
+                        respuesta.resultado;
+
+                    if (
+
+                        resultado.contrato.id !== contratoId ||
+
+                        resultado.contrato.empresaId !== empresaId ||
+
+                        resultado.renovacion.contratoId !== contratoId ||
+
+                        resultado.renovacion.empresaId !== empresaId
+
+                    ) {
+
+                        this.requiereActualizarContrato.emit(
+                            'resultado-incierto'
+                        );
+
+                        return;
+                    }
+
+                    this.renovado.emit(
+                        resultado
                     );
 
-                    return;
-                }
+                    this.recarga.update(
+                        valor => valor + 1
+                    );
 
-                this.renovado.emit(
-                    resultado
-                );
+                });
 
-                this.recarga.update(
-                    valor => valor + 1
-                );
+        } catch (error) {
 
-            });
+            this.finalizarEstadoRenovacion();
+
+            this.errorMessage.set(
+
+                this.mensajeError(
+
+                    error,
+
+                    'No fue posible abrir el formulario de renovación.'
+
+                )
+
+            );
+        }
     }
 
     protected actualizar(): void {
@@ -652,20 +797,29 @@ export default class ContratoRenovacionesComponent {
     // VALIDACIONES
     // =====================================================
 
-    private esContextoVigente(
+    private esMismoContrato(
         empresaId: string,
         contratoId: string
     ): boolean {
 
         return (
-            this.visible() &&
-
+            !this.destruido &&
             this.empresaId() === empresaId &&
-
             this.contratoId() === contratoId &&
+            this.empresaContexto.empresaId === empresaId
+        );
+    }
 
-            this.empresaContexto.seleccionada()?.id ===
-            empresaId
+    private esContextoVigente(
+        empresaId: string,
+        contratoId: string
+    ): boolean {
+        return (
+            this.visible() &&
+            this.esMismoContrato(
+                empresaId,
+                contratoId
+            )
         );
     }
 

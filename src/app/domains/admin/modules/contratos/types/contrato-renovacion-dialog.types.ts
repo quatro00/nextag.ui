@@ -8,4 +8,17 @@ export interface ContratoRenovacionDialogData {
 }
 
 export type ContratoRenovacionDialogResult =
-    ContratoRenovacionResultado;
+
+    | {
+        tipo: 'registrada';
+        resultado: ContratoRenovacionResultado;
+    }
+
+    | {
+        tipo: 'cancelada';
+    }
+
+    | {
+        tipo: 'requiere-recarga';
+        motivo: 'conflicto' | 'resultado-incierto';
+    };

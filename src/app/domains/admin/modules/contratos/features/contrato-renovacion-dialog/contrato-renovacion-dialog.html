@@ -22,9 +22,7 @@
 
     </div>
 
-    <form
-        [formGroup]="form"
-        (ngSubmit)="guardar()">
+    <form [formGroup]="form" (ngSubmit)="guardar()">
 
         <mat-dialog-content>
 
@@ -34,553 +32,564 @@
 
                 @if (loading()) {
 
-                    <div class="flex flex-col items-center gap-4 py-12">
+                <div class="flex flex-col items-center gap-4 py-12">
 
-                        <mat-spinner
-                            [diameter]="40">
-                        </mat-spinner>
+                    <mat-spinner [diameter]="40">
+                    </mat-spinner>
 
-                        <span class="text-sm text-on-surface-variant">
+                    <span class="text-sm text-on-surface-variant">
 
-                            Consultando información del contrato...
+                        Consultando información del contrato...
 
-                        </span>
+                    </span>
 
-                    </div>
+                </div>
 
                 } @else {
 
-                    <!-- Mensaje de error -->
+                <!-- Mensaje de error -->
 
-                    @if (errorMessage(); as mensaje) {
+                @if (errorMessage(); as mensaje) {
 
-                        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-400">
+                <div
+                    class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/20 dark:text-red-400">
 
-                            {{ mensaje }}
+                    {{ mensaje }}
 
-                        </div>
+                </div>
 
-                    }
+                }
 
-                    <!-- Validación -->
+                @if (resultadoIncierto()) {
 
-                    @if (validationMessage(); as mensaje) {
+                <div class="rounded-xl border border-amber-200
+               bg-amber-50 p-4 text-sm text-amber-800
+               dark:border-amber-900
+               dark:bg-amber-950/20
+               dark:text-amber-400">
 
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-400">
+                    <div class="font-semibold">
 
-                            {{ mensaje }}
+                        Verifica el historial antes de continuar.
 
-                        </div>
+                    </div>
 
-                    }
+                    <div class="mt-2">
 
-                    @if (informacion(); as info) {
+                        Es posible que el servidor haya registrado
+                        la renovación, aunque no se haya recibido
+                        una confirmación.
 
-                        <!-- Información del contrato -->
+                        Para evitar registros adicionales no
+                        intentes renovar nuevamente hasta revisar
+                        las condiciones actuales del contrato.
 
-                        <div class="rounded-xl border p-4">
+                    </div>
 
-                            <div class="text-xs text-on-surface-variant">
+                </div>
 
-                                Contrato
+                }
 
-                            </div>
+                <!-- Validación -->
 
-                            <div class="mt-1 text-lg font-semibold">
+                @if (validationMessage(); as mensaje) {
 
-                                {{ info.nombre }}
+                <div
+                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-400">
 
-                            </div>
+                    {{ mensaje }}
 
-                            <div class="mt-1 text-sm text-primary">
+                </div>
 
-                                {{ info.numeroContrato }}
+                }
 
-                            </div>
+                @if (informacion(); as info) {
 
-                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <!-- Información del contrato -->
 
-                                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                <div class="rounded-xl border p-4">
 
-                                    Renovación #{{ info.siguienteRenovacion }}
+                    <div class="text-xs text-on-surface-variant">
 
-                                </span>
+                        Contrato
 
-                                @if (info.estaVencido) {
+                    </div>
 
-                                    <span class="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/30 dark:text-orange-300">
+                    <div class="mt-1 text-lg font-semibold">
 
-                                        Vencido
+                        {{ info.nombre }}
 
-                                    </span>
+                    </div>
 
-                                } @else {
+                    <div class="mt-1 text-sm text-primary">
 
-                                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold dark:bg-gray-800">
+                        {{ info.numeroContrato }}
 
-                                        {{ info.estadoContratoNombre }}
+                    </div>
 
-                                    </span>
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
 
-                                }
+                        <span
+                            class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
 
-                            </div>
+                            Renovación #{{ info.siguienteRenovacion }}
 
-                        </div>
+                        </span>
 
-                        <!-- Condiciones actuales -->
+                        @if (info.estaVencido) {
 
-                        <div class="rounded-xl border p-4">
+                        <span
+                            class="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/30 dark:text-orange-300">
 
-                            <div class="mb-4 font-semibold">
+                            Vencido
 
-                                Condiciones actuales
-
-                            </div>
-
-                            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Fecha de inicio
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ formatoFecha(
-                                            info.fechaInicioActual
-                                        ) }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Fecha de vencimiento
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ formatoFecha(
-                                            info.fechaFinActual
-                                        ) }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Monto actual
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-semibold">
-
-                                        {{ formatoMonto(
-                                            info.montoActual,
-                                            info.moneda
-                                        ) }}
-
-                                    </dd>
-
-                                </div>
-
-                                <div>
-
-                                    <dt class="text-sm text-on-surface-variant">
-
-                                        Activos asociados
-
-                                    </dt>
-
-                                    <dd class="mt-1 font-medium">
-
-                                        {{ info.totalActivosAsociados }}
-
-                                    </dd>
-
-                                </div>
-
-                            </dl>
-
-                        </div>
-
-                        @if (!info.puedeRenovar) {
-
-                            <!-- Renovación no permitida -->
-
-                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-400">
-
-                                <div class="font-semibold">
-
-                                    No es posible renovar este contrato.
-
-                                </div>
-
-                                <div class="mt-2">
-
-                                    {{ info.motivoNoDisponible }}
-
-                                </div>
-
-                            </div>
+                        </span>
 
                         } @else {
 
-                            <!-- Tipo de renovación -->
+                        <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold dark:bg-gray-800">
 
-                            @if (info.estaVencido) {
+                            {{ info.estadoContratoNombre }}
 
-                                <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
-
-                                    El contrato se encuentra vencido.
-
-                                    Puedes registrar un nuevo periodo de
-                                    vigencia para reactivarlo.
-
-                                </div>
-
-                            } @else {
-
-                                <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
-
-                                    El contrato todavía está vigente.
-
-                                    La renovación extenderá su vigencia,
-                                    conservando su fecha de inicio actual.
-
-                                </div>
-
-                            }
-
-                            <!-- Nuevas condiciones -->
-
-                            <div class="rounded-xl border p-4">
-
-                                <div class="mb-4 font-semibold">
-
-                                    Nueva vigencia
-
-                                </div>
-
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                                    <mat-form-field class="w-full">
-
-                                        <mat-label>
-
-                                            Fecha de inicio
-
-                                        </mat-label>
-
-                                        <input
-                                            matInput
-                                            type="date"
-                                            formControlName="fechaInicioNueva"
-                                            [max]="obtenerHoy()"
-                                            required>
-
-                                        @if (
-                                            form.controls.fechaInicioNueva
-                                                .hasError('required')
-                                        ) {
-
-                                            <mat-error>
-
-                                                La fecha de inicio es obligatoria.
-
-                                            </mat-error>
-
-                                        }
-
-                                    </mat-form-field>
-
-                                    <mat-form-field class="w-full">
-
-                                        <mat-label>
-
-                                            Fecha de vencimiento
-
-                                        </mat-label>
-
-                                        <input
-                                            matInput
-                                            type="date"
-                                            formControlName="fechaFinNueva"
-                                            required>
-
-                                        @if (
-                                            form.controls.fechaFinNueva
-                                                .hasError('required')
-                                        ) {
-
-                                            <mat-error>
-
-                                                La fecha de vencimiento es obligatoria.
-
-                                            </mat-error>
-
-                                        }
-
-                                    </mat-form-field>
-
-                                </div>
-
-                                @if (!info.estaVencido) {
-
-                                    <div class="text-xs text-on-surface-variant">
-
-                                        La fecha de inicio se conserva porque
-                                        el contrato todavía está vigente.
-
-                                    </div>
-
-                                }
-
-                            </div>
-
-                            <!-- Monto -->
-
-                            <div class="rounded-xl border p-4">
-
-                                <div class="mb-3 font-semibold">
-
-                                    Condiciones económicas
-
-                                </div>
-
-                                <mat-checkbox
-                                    formControlName="conservarMontoActual">
-
-                                    Conservar el monto actual
-
-                                </mat-checkbox>
-
-                                @if (
-                                    form.controls.conservarMontoActual.value
-                                ) {
-
-                                    <div class="mt-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-900/30">
-
-                                        <div class="text-xs text-on-surface-variant">
-
-                                            Monto que conservará el contrato
-
-                                        </div>
-
-                                        <div class="mt-1 text-lg font-semibold">
-
-                                            {{ formatoMonto(
-                                                info.montoActual,
-                                                info.moneda
-                                            ) }}
-
-                                        </div>
-
-                                    </div>
-
-                                } @else {
-
-                                    <mat-form-field class="mt-4 w-full">
-
-                                        <mat-label>
-
-                                            Nuevo monto
-
-                                        </mat-label>
-
-                                        <input
-                                            matInput
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            [max]="maxMonto"
-                                            formControlName="montoNuevo">
-
-                                        <span matTextSuffix>
-
-                                            {{ info.moneda }}
-
-                                        </span>
-
-                                        <mat-hint>
-
-                                            Déjalo vacío si deseas establecer
-                                            el monto como no definido.
-
-                                        </mat-hint>
-
-                                        @if (
-                                            form.controls.montoNuevo.hasError('min') ||
-                                            form.controls.montoNuevo.hasError('max') ||
-                                            form.controls.montoNuevo.hasError('montoInvalido')
-                                        ) {
-
-                                            <mat-error>
-
-                                                El monto no es válido.
-
-                                            </mat-error>
-
-                                        }
-
-                                        @if (
-                                            form.controls.montoNuevo
-                                                .hasError('decimalesInvalidos')
-                                        ) {
-
-                                            <mat-error>
-
-                                                Solo se permiten dos decimales.
-
-                                            </mat-error>
-
-                                        }
-
-                                    </mat-form-field>
-
-                                }
-
-                            </div>
-
-                            <!-- Motivo -->
-
-                            <mat-form-field class="w-full">
-
-                                <mat-label>
-
-                                    Motivo de renovación
-
-                                </mat-label>
-
-                                <textarea
-                                    matInput
-                                    rows="4"
-                                    formControlName="motivo"
-                                    [maxlength]="maxMotivo"
-                                    placeholder="Describe el motivo de la renovación..."
-                                    required>
-                                </textarea>
-
-                                <mat-hint align="end">
-
-                                    {{ form.controls.motivo.value.length }}/{{ maxMotivo }}
-
-                                </mat-hint>
-
-                                @if (
-                                    form.controls.motivo.hasError('required') ||
-                                    form.controls.motivo.hasError('pattern')
-                                ) {
-
-                                    <mat-error>
-
-                                        El motivo de renovación es obligatorio.
-
-                                    </mat-error>
-
-                                }
-
-                                @if (
-                                    form.controls.motivo.hasError('maxlength')
-                                ) {
-
-                                    <mat-error>
-
-                                        Máximo {{ maxMotivo }} caracteres.
-
-                                    </mat-error>
-
-                                }
-
-                            </mat-form-field>
-
-                            <!-- Observaciones -->
-
-                            <mat-form-field class="w-full">
-
-                                <mat-label>
-
-                                    Observaciones
-
-                                </mat-label>
-
-                                <textarea
-                                    matInput
-                                    rows="4"
-                                    formControlName="observaciones"
-                                    placeholder="Información adicional sobre la renovación...">
-                                </textarea>
-
-                            </mat-form-field>
-
-                            <!-- Aviso de operación -->
-
-                            <div class="rounded-xl border p-4">
-
-                                <div class="flex items-start gap-3">
-
-                                    <mat-icon svgIcon="info" />
-
-                                    <div class="text-sm text-on-surface-variant">
-
-                                        <div class="mb-2 font-semibold">
-
-                                            Al registrar la renovación:
-
-                                        </div>
-
-                                        <ul class="list-disc space-y-1 pl-4">
-
-                                            <li>
-
-                                                Se conservará el historial
-                                                de las condiciones anteriores.
-
-                                            </li>
-
-                                            <li>
-
-                                                Se actualizará la vigencia
-                                                del contrato.
-
-                                            </li>
-
-                                            <li>
-
-                                                Se conservarán los
-                                                activos asociados.
-
-                                            </li>
-
-                                            <li>
-
-                                                El contrato permanecerá
-                                                o pasará a estado Vigente.
-
-                                            </li>
-
-                                        </ul>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
+                        </span>
 
                         }
 
+                    </div>
+
+                </div>
+
+                <!-- Condiciones actuales -->
+
+                <div class="rounded-xl border p-4">
+
+                    <div class="mb-4 font-semibold">
+
+                        Condiciones actuales
+
+                    </div>
+
+                    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Fecha de inicio
+
+                            </dt>
+
+                            <dd class="mt-1 font-medium">
+
+                                {{ formatoFecha(
+                                info.fechaInicioActual
+                                ) }}
+
+                            </dd>
+
+                        </div>
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Fecha de vencimiento
+
+                            </dt>
+
+                            <dd class="mt-1 font-medium">
+
+                                {{ formatoFecha(
+                                info.fechaFinActual
+                                ) }}
+
+                            </dd>
+
+                        </div>
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Monto actual
+
+                            </dt>
+
+                            <dd class="mt-1 font-semibold">
+
+                                {{ formatoMonto(
+                                info.montoActual,
+                                info.moneda
+                                ) }}
+
+                            </dd>
+
+                        </div>
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Activos asociados
+
+                            </dt>
+
+                            <dd class="mt-1 font-medium">
+
+                                {{ info.totalActivosAsociados }}
+
+                            </dd>
+
+                        </div>
+
+                    </dl>
+
+                </div>
+
+                @if (!info.puedeRenovar) {
+
+                <!-- Renovación no permitida -->
+
+                <div
+                    class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-400">
+
+                    <div class="font-semibold">
+
+                        No es posible renovar este contrato.
+
+                    </div>
+
+                    <div class="mt-2">
+
+                        {{ info.motivoNoDisponible }}
+
+                    </div>
+
+                </div>
+
+                } @else {
+
+                <!-- Tipo de renovación -->
+
+                @if (info.estaVencido) {
+
+                <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
+
+                    El contrato se encuentra vencido.
+
+                    Puedes registrar un nuevo periodo de
+                    vigencia para reactivarlo.
+
+                </div>
+
+                } @else {
+
+                <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
+
+                    El contrato todavía está vigente.
+
+                    La renovación extenderá su vigencia,
+                    conservando su fecha de inicio actual.
+
+                </div>
+
+                }
+
+                <!-- Nuevas condiciones -->
+
+                <div class="rounded-xl border p-4">
+
+                    <div class="mb-4 font-semibold">
+
+                        Nueva vigencia
+
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <mat-form-field class="w-full">
+
+                            <mat-label>
+
+                                Fecha de inicio
+
+                            </mat-label>
+
+                            <input matInput type="date" formControlName="fechaInicioNueva" [max]="obtenerHoy()"
+                                required>
+
+                            @if (
+                            form.controls.fechaInicioNueva
+                            .hasError('required')
+                            ) {
+
+                            <mat-error>
+
+                                La fecha de inicio es obligatoria.
+
+                            </mat-error>
+
+                            }
+
+                        </mat-form-field>
+
+                        <mat-form-field class="w-full">
+
+                            <mat-label>
+
+                                Fecha de vencimiento
+
+                            </mat-label>
+
+                            <input matInput type="date" formControlName="fechaFinNueva" required>
+
+                            @if (
+                            form.controls.fechaFinNueva
+                            .hasError('required')
+                            ) {
+
+                            <mat-error>
+
+                                La fecha de vencimiento es obligatoria.
+
+                            </mat-error>
+
+                            }
+
+                        </mat-form-field>
+
+                    </div>
+
+                    @if (!info.estaVencido) {
+
+                    <div class="text-xs text-on-surface-variant">
+
+                        La fecha de inicio se conserva porque
+                        el contrato todavía está vigente.
+
+                    </div>
+
                     }
+
+                </div>
+
+                <!-- Monto -->
+
+                <div class="rounded-xl border p-4">
+
+                    <div class="mb-3 font-semibold">
+
+                        Condiciones económicas
+
+                    </div>
+
+                    <mat-checkbox formControlName="conservarMontoActual">
+
+                        Conservar el monto actual
+
+                    </mat-checkbox>
+
+                    @if (
+                    form.controls.conservarMontoActual.value
+                    ) {
+
+                    <div class="mt-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-900/30">
+
+                        <div class="text-xs text-on-surface-variant">
+
+                            Monto que conservará el contrato
+
+                        </div>
+
+                        <div class="mt-1 text-lg font-semibold">
+
+                            {{ formatoMonto(
+                            info.montoActual,
+                            info.moneda
+                            ) }}
+
+                        </div>
+
+                    </div>
+
+                    } @else {
+
+                    <mat-form-field class="mt-4 w-full">
+
+                        <mat-label>
+
+                            Nuevo monto
+
+                        </mat-label>
+
+                        <input matInput type="number" min="0" step="0.01" [max]="maxMonto" formControlName="montoNuevo">
+
+                        <span matTextSuffix>
+
+                            {{ info.moneda }}
+
+                        </span>
+
+                        <mat-hint>
+
+                            Déjalo vacío si deseas establecer
+                            el monto como no definido.
+
+                        </mat-hint>
+
+                        @if (
+                        form.controls.montoNuevo.hasError('min') ||
+                        form.controls.montoNuevo.hasError('max') ||
+                        form.controls.montoNuevo.hasError('montoInvalido')
+                        ) {
+
+                        <mat-error>
+
+                            El monto no es válido.
+
+                        </mat-error>
+
+                        }
+
+                        @if (
+                        form.controls.montoNuevo
+                        .hasError('decimalesInvalidos')
+                        ) {
+
+                        <mat-error>
+
+                            Solo se permiten dos decimales.
+
+                        </mat-error>
+
+                        }
+
+                    </mat-form-field>
+
+                    }
+
+                </div>
+
+                <!-- Motivo -->
+
+                <mat-form-field class="w-full">
+
+                    <mat-label>
+
+                        Motivo de renovación
+
+                    </mat-label>
+
+                    <textarea matInput rows="4" formControlName="motivo" [maxlength]="maxMotivo"
+                        placeholder="Describe el motivo de la renovación..." required>
+                                </textarea>
+
+                    <mat-hint align="end">
+
+                        {{ form.controls.motivo.value.length }}/{{ maxMotivo }}
+
+                    </mat-hint>
+
+                    @if (
+                    form.controls.motivo.hasError('required') ||
+                    form.controls.motivo.hasError('pattern')
+                    ) {
+
+                    <mat-error>
+
+                        El motivo de renovación es obligatorio.
+
+                    </mat-error>
+
+                    }
+
+                    @if (
+                    form.controls.motivo.hasError('maxlength')
+                    ) {
+
+                    <mat-error>
+
+                        Máximo {{ maxMotivo }} caracteres.
+
+                    </mat-error>
+
+                    }
+
+                </mat-form-field>
+
+                <!-- Observaciones -->
+
+                <mat-form-field class="w-full">
+
+                    <mat-label>
+
+                        Observaciones
+
+                    </mat-label>
+
+                    <textarea matInput rows="4" formControlName="observaciones"
+                        placeholder="Información adicional sobre la renovación...">
+                                </textarea>
+
+                </mat-form-field>
+
+                <!-- Aviso de operación -->
+
+                <div class="rounded-xl border p-4">
+
+                    <div class="flex items-start gap-3">
+
+                        <mat-icon svgIcon="info" />
+
+                        <div class="text-sm text-on-surface-variant">
+
+                            <div class="mb-2 font-semibold">
+
+                                Al registrar la renovación:
+
+                            </div>
+
+                            <ul class="list-disc space-y-1 pl-4">
+
+                                <li>
+
+                                    Se conservará el historial
+                                    de las condiciones anteriores.
+
+                                </li>
+
+                                <li>
+
+                                    Se actualizará la vigencia
+                                    del contrato.
+
+                                </li>
+
+                                <li>
+
+                                    Se conservarán los
+                                    activos asociados.
+
+                                </li>
+
+                                <li>
+
+                                    El contrato permanecerá
+                                    o pasará a estado Vigente.
+
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                }
+
+                }
 
                 }
 
@@ -592,58 +601,60 @@
 
         <mat-dialog-actions align="end">
 
-            <button
-                mat-stroked-button
-                type="button"
-                [disabled]="saving()"
-                (click)="cancelar()">
+            @if (requiereRecarga()) {
 
-                {{ informacion()?.puedeRenovar
-                    ? 'Cancelar'
-                    : 'Cerrar' }}
+            <button mat-flat-button type="button" [disabled]="saving()" (click)="cerrarYActualizar()">
+
+                Cerrar y actualizar contrato
 
             </button>
 
-            @if (
-                conflicto() ||
-                (!informacion() && errorMessage())
-            ) {
+            } @else {
 
-                <button
-                    mat-flat-button
-                    type="button"
-                    [disabled]="loading() || saving() || !contextoValido()"
-                    (click)="cargarInformacion()">
+            <button mat-stroked-button type="button" [disabled]="saving()" (click)="cancelar()">
 
-                    Consultar nuevamente
+                {{ informacion()?.puedeRenovar
+                ? 'Cancelar'
+                : 'Cerrar' }}
 
-                </button>
+            </button>
 
-            } @else if (
-                informacion()?.puedeRenovar
-            ) {
+            @if (!informacion() && errorMessage()) {
 
-                <button
-                    mat-flat-button
-                    type="submit"
-                    [disabled]="!puedeRenovar() || form.invalid">
+            <button mat-flat-button type="button" [disabled]="
+                    loading() ||
+                    saving() ||
+                    !contextoValido() ||
+                    !tienePermisos()
+                " (click)="cargarInformacion()">
 
-                    @if (saving()) {
+                Reintentar consulta
 
-                        <mat-spinner
-                            class="mr-2 inline-flex"
-                            [diameter]="18">
-                        </mat-spinner>
+            </button>
 
-                        Registrando...
+            } @else if (informacion()?.puedeRenovar) {
 
-                    } @else {
+            <button mat-flat-button type="submit" [disabled]="
+                    !puedeRenovar() ||
+                    form.invalid
+                ">
 
-                        Registrar renovación
+                @if (saving()) {
 
-                    }
+                <mat-spinner class="mr-2 inline-flex" [diameter]="18">
+                </mat-spinner>
 
-                </button>
+                Registrando...
+
+                } @else {
+
+                Registrar renovación
+
+                }
+
+            </button>
+
+            }
 
             }
 

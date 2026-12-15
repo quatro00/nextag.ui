@@ -48,6 +48,8 @@ import {
     formatearFechaContrato,
     formatearMontoContrato,
 } from '../../utils/contrato.utils';
+import { AuthService } from '@/app/domains/auth/services/auth.services';
+import { AUTH_ROLES } from '@/app/domains/auth/constants/auth.roles';
 
 @Component({
     selector: 'app-contrato-renovacion-dialog',
@@ -90,6 +92,9 @@ export default class ContratoRenovacionDialog {
     private readonly empresaContexto =
         inject(EmpresaContextoService);
 
+    private readonly auth =
+        inject(AuthService);
+
     // =====================================================
     // CONSTANTES
     // =====================================================
@@ -117,6 +122,18 @@ export default class ContratoRenovacionDialog {
     protected readonly conflicto =
         signal(false);
 
+    protected readonly resultadoIncierto =
+        signal(false);
+
+    protected readonly requiereRecarga =
+        computed(() =>
+
+            this.conflicto() ||
+
+            this.resultadoIncierto()
+
+        );
+
     protected readonly errorMessage =
         signal<string | null>(null);
 
@@ -126,21 +143,28 @@ export default class ContratoRenovacionDialog {
     protected readonly contextoValido =
         computed(() =>
             this.empresaContexto.seleccionada()?.id ===
-                this.data.empresaId
+            this.data.empresaId
+        );
+
+    protected readonly tienePermisos =
+        computed(() =>
+            this.auth.hasAnyRole([
+                AUTH_ROLES.ADMINISTRADOR,
+                AUTH_ROLES.ADMIN_EMPRESA,
+            ])
         );
 
     protected readonly puedeRenovar =
         computed(() => {
-
             const informacion =
                 this.informacion();
-
             return (
                 this.contextoValido() &&
+                this.tienePermisos() &&
                 informacion?.puedeRenovar === true &&
                 !this.loading() &&
                 !this.saving() &&
-                !this.conflicto()
+                !this.requiereRecarga()
             );
         });
 
@@ -245,33 +269,41 @@ export default class ContratoRenovacionDialog {
             });
 
         this.form.valueChanges
-
             .pipe(
                 takeUntilDestroyed(this.destroyRef)
             )
-
             .subscribe(() => {
 
                 this.validationMessage.set(null);
             });
-
         effect(() => {
-
             const contextoValido =
                 this.contextoValido();
-
-            if (!contextoValido) {
-
-                untracked(() => {
-
-                    if (!this.saving()) {
-
-                        this.dialogRef.close();
-                    }
-                });
+            const tienePermisos =
+                this.tienePermisos();
+            const guardando =
+                this.saving();
+            if (
+                contextoValido &&
+                tienePermisos
+            ) {
+                return;
             }
-        });
+            untracked(() => {
+                if (guardando) {
+                    this.resultadoIncierto.set(true);
+                    this.errorMessage.set(
+                        'El contexto o los permisos del usuario cambiaron durante la operación.'
+                    );
+                    return;
+                }
 
+                this.dialogRef.close({
+                    tipo: 'requiere-recarga',
+                    motivo: 'resultado-incierto',
+                });
+            });
+        });
         this.cargarInformacion();
     }
 
@@ -282,82 +314,62 @@ export default class ContratoRenovacionDialog {
     protected cargarInformacion(): void {
 
         if (
+
             this.loading() ||
             this.saving() ||
-            !this.contextoValido()
+            this.requiereRecarga() ||
+            !this.contextoValido() ||
+            !this.tienePermisos()
+
         ) {
             return;
         }
 
+        // Conservar el resto del método.
         this.loading.set(true);
-
         this.errorMessage.set(null);
-
         this.validationMessage.set(null);
-
         this.informacion.set(null);
-
         this.renovacionesService
-
             .getInformacion(
                 this.data.contratoId
             )
-
             .pipe(
                 takeUntilDestroyed(this.destroyRef)
             )
-
             .subscribe({
-
                 next: informacion => {
-
                     if (!this.contextoValido()) {
-
                         this.dialogRef.close();
-
                         return;
                     }
-
                     if (
                         informacion.contratoId !==
-                            this.data.contratoId
+                        this.data.contratoId
                     ) {
-
                         this.errorMessage.set(
                             'La información recibida no corresponde al contrato seleccionado.'
                         );
-
                         this.loading.set(false);
-
                         return;
                     }
-
                     this.informacion.set(
                         informacion
                     );
-
                     this.conflicto.set(false);
-
                     this.inicializarFormulario(
                         informacion
                     );
-
                     this.loading.set(false);
                 },
 
                 error: (error: unknown) => {
-
                     this.loading.set(false);
-
                     if (!this.contextoValido()) {
-
                         this.dialogRef.close();
-
                         return;
                     }
-
                     this.errorMessage.set(
-
                         this.mensajeError(
                             error,
                             'No fue posible consultar la información necesaria para renovar el contrato.'
@@ -449,12 +461,40 @@ export default class ContratoRenovacionDialog {
     // =====================================================
 
     protected cancelar(): void {
-
         if (this.saving()) {
             return;
         }
+        if (this.requiereRecarga()) {
+            this.dialogRef.close({
+                tipo: 'requiere-recarga',
+                motivo:
+                    this.resultadoIncierto()
+                        ? 'resultado-incierto'
+                        : 'conflicto',
+            });
+            return;
+        }
 
-        this.dialogRef.close();
+        this.dialogRef.close({
+            tipo: 'cancelada',
+        });
+    }
+
+    protected cerrarYActualizar(): void {
+        if (
+            this.saving() ||
+            !this.requiereRecarga()
+        ) {
+            return;
+        }
+
+        this.dialogRef.close({
+            tipo: 'requiere-recarga',
+            motivo:
+                this.resultadoIncierto()
+                    ? 'resultado-incierto'
+                    : 'conflicto',
+        });
     }
 
     protected guardar(): void {
@@ -471,32 +511,22 @@ export default class ContratoRenovacionDialog {
         }
 
         this.errorMessage.set(null);
-
         this.validationMessage.set(null);
-
         if (this.form.invalid) {
-
             this.form.markAllAsTouched();
-
             return;
         }
 
         const valores =
             this.form.getRawValue();
-
         const errorVigencia =
             this.validarVigencia(
-
                 informacion,
-
                 valores.fechaInicioNueva,
-
                 valores.fechaFinNueva
-
             );
 
         if (errorVigencia) {
-
             this.validationMessage.set(
                 errorVigencia
             );
@@ -595,95 +625,161 @@ export default class ContratoRenovacionDialog {
 
                 next: resultado => {
 
+                    const contextoValido =
+                        this.contextoValido();
+
+                    const tienePermisos =
+                        this.tienePermisos();
+
                     this.saving.set(false);
 
-                    if (!this.contextoValido()) {
+                    if (
+                        !contextoValido ||
+                        !tienePermisos
+                    ) {
 
-                        this.dialogRef.close();
+                        this.dialogRef.close({
+
+                            tipo: 'requiere-recarga',
+
+                            motivo: 'resultado-incierto',
+
+                        });
 
                         return;
                     }
 
                     if (
 
+                        !resultado?.contrato ||
+
+                        !resultado?.renovacion ||
+
                         resultado.contrato.id !==
-                            this.data.contratoId ||
+                        this.data.contratoId ||
 
                         resultado.contrato.empresaId !==
-                            this.data.empresaId ||
+                        this.data.empresaId ||
 
                         resultado.renovacion.contratoId !==
-                            this.data.contratoId ||
+                        this.data.contratoId ||
 
                         resultado.renovacion.empresaId !==
-                            this.data.empresaId
+                        this.data.empresaId
 
                     ) {
 
-                        this.conflicto.set(true);
-
-                        this.dialogRef.disableClose = true;
+                        this.resultadoIncierto.set(
+                            true
+                        );
 
                         this.errorMessage.set(
-                            'No fue posible verificar la respuesta de la renovación. Consulta nuevamente el contrato antes de intentar otra operación.'
+
+                            'No fue posible verificar la respuesta de la renovación. Actualiza el contrato y revisa su historial antes de intentar otra operación.'
+
                         );
 
                         return;
                     }
 
-                    this.dialogRef.close(
-                        resultado
-                    );
+                    this.dialogRef.close({
+
+                        tipo: 'registrada',
+
+                        resultado,
+
+                    });
                 },
 
                 error: (error: unknown) => {
 
                     this.saving.set(false);
 
-                    this.dialogRef.disableClose = true;
+                    if (
+                        !this.contextoValido() ||
+                        !this.tienePermisos()
+                    ) {
 
-                    if (!this.contextoValido()) {
+                        this.dialogRef.close({
 
-                        this.dialogRef.close();
+                            tipo: 'requiere-recarga',
+
+                            motivo: 'resultado-incierto',
+
+                        });
 
                         return;
                     }
 
                     if (
                         error instanceof HttpErrorResponse &&
-                        (
-                            error.status === 409 ||
-                            error.status === 0 ||
-                            error.status >= 500
-                        )
+                        error.status === 409
                     ) {
 
-                        this.conflicto.set(true);
+                        this.conflicto.set(
+                            true
+                        );
 
                         this.errorMessage.set(
 
-                            error.status === 409
-
-                                ? 'El contrato fue modificado mientras preparabas la renovación. Debes consultar nuevamente su información.'
-
-                                : 'No fue posible confirmar el resultado de la operación. Consulta nuevamente el contrato antes de intentar otra renovación.'
+                            'El contrato fue modificado mientras preparabas la renovación. Actualiza su información y revisa el historial antes de continuar.'
 
                         );
 
                         return;
                     }
 
-                    this.restaurarControles();
+                    if (
 
-                    this.errorMessage.set(
+                        !(error instanceof HttpErrorResponse) ||
 
-                        this.mensajeError(
+                        error.status === 0 ||
 
-                            error,
+                        error.status === 408 ||
 
-                            'No fue posible registrar la renovación.'
+                        error.status >= 500 ||
 
+                        (
+                            error.status >= 200 &&
+                            error.status < 300
                         )
+
+                    ) {
+
+                        this.resultadoIncierto.set(
+                            true
+                        );
+
+                        this.errorMessage.set(
+
+                            'No fue posible confirmar si la renovación se registró correctamente. Debes actualizar el contrato y consultar su historial antes de realizar otra renovación.'
+
+                        );
+
+                        return;
+                    }
+
+                    if (
+                        error.status === 401 ||
+                        error.status === 403 ||
+                        error.status === 404
+                    ) {
+                        this.conflicto.set(true);
+                        this.errorMessage.set(
+                            this.mensajeError(
+                                error,
+                                'La renovación ya no se encuentra disponible.'
+                            )
+                        );
+                        return;
+                    }
+                    this.restaurarControles();
+                    this.errorMessage.set(
+                        this.mensajeError(
+                            error,
+                            'No fue posible registrar la renovación.'
+                        )
+
                     );
                 },
 
@@ -861,7 +957,7 @@ export default class ContratoRenovacionDialog {
 
             if (
                 typeof error.error?.message ===
-                    'string'
+                'string'
             ) {
 
                 return error.error.message;

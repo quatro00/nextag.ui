@@ -88,14 +88,13 @@ export default class ContratoDetalleComponent
         evento: BeforeUnloadEvent
     ): void {
 
-        if (this.operacionActual() !== null) {
+        if (!this.puedeSalir()) {
 
             evento.preventDefault();
 
             evento.returnValue = '';
         }
     }
-
     // Agregar aquí las siguientes secciones.
     private readonly route =
         inject(ActivatedRoute);
@@ -146,6 +145,9 @@ export default class ContratoDetalleComponent
         signal<string | null>(null);
 
     protected readonly successMessage =
+        signal<string | null>(null);
+
+    protected readonly warningMessage =
         signal<string | null>(null);
 
     protected readonly pestanaSeleccionada =
@@ -327,11 +329,9 @@ export default class ContratoDetalleComponent
             untracked(() => {
 
                 this.cerrarDialogoOperacion();
-
                 this.renovacionEnCurso.set(false);
-
+                this.warningMessage.set(null);
                 this.pestanaSeleccionada.set(0);
-
                 this.cargarContrato(
                     empresaId,
                     contratoId,
@@ -559,7 +559,7 @@ export default class ContratoDetalleComponent
         if (this.ocupado()) {
             return;
         }
-
+        this.warningMessage.set(null);
         this.cargarContrato(
 
             this.empresaContexto.empresaId,
@@ -573,13 +573,7 @@ export default class ContratoDetalleComponent
 
     protected volver(): void {
 
-        if (
-
-            this.confirmando() ||
-
-            this.operacionActual() !== null
-
-        ) {
+        if (!this.puedeSalir()) {
             return;
         }
 
@@ -656,6 +650,7 @@ export default class ContratoDetalleComponent
         );
 
         this.errorMessage.set(null);
+        this.warningMessage.set(null);
 
         this.successMessage.set(
 
@@ -666,7 +661,51 @@ export default class ContratoDetalleComponent
         this.renovacionEnCurso.set(false);
     }
 
+    protected actualizarDespuesDeRenovacion(
 
+        motivo: 'conflicto' | 'resultado-incierto'
+
+    ): void {
+
+        if (this.destruido) {
+            return;
+        }
+
+        const contrato = this.contrato();
+        const empresaId = this.empresaContexto.empresaId;
+        const contratoId = this.id();
+        this.renovacionEnCurso.set(false);
+
+        if (
+            !contrato ||
+            !empresaId ||
+            !contratoId ||
+            contrato.id !== contratoId ||
+            contrato.empresaId !== empresaId ||
+            this.empresaDetalle() !== empresaId
+
+        ) {
+            return;
+        }
+
+        this.successMessage.set(null);
+        this.warningMessage.set(
+            motivo === 'conflicto'
+                ? 'El contrato fue modificado. Se consultará nuevamente su información y el historial de renovaciones.'
+                : 'No fue posible confirmar el resultado de la renovación. Revisa el historial actualizado antes de intentar registrar otra.'
+
+        );
+
+        this.pestanaSeleccionada.set(
+            this.indicePestanaRenovaciones
+        );
+
+        this.cargarContrato(
+            empresaId,
+            contratoId,
+            true
+        );
+    }
     protected cambiarEstadoRenovacion(
         enCurso: boolean
     ): void {
@@ -679,6 +718,18 @@ export default class ContratoDetalleComponent
     protected cambiarPestana(
         indice: number
     ): void {
+
+        if (
+            this.renovacionEnCurso() &&
+            indice !== this.indicePestanaRenovaciones
+        ) {
+
+            this.pestanaSeleccionada.set(
+                this.indicePestanaRenovaciones
+            );
+
+            return;
+        }
 
         this.pestanaSeleccionada.set(
             indice
@@ -1051,17 +1102,13 @@ export default class ContratoDetalleComponent
 
     public puedeSalir(): boolean {
 
-        if (this.operacionActual() !== null) {
+        return !(
+            this.operacionActual() !== null ||
 
-            return false;
-        }
+            this.confirmando() ||
 
-        if (this.confirmando()) {
-
-            return false;
-        }
-
-        return true;
+            this.renovacionEnCurso()
+        );
     }
 
     private obtenerPeticionOperacion(

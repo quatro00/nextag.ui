@@ -71,6 +71,21 @@
 
     }
 
+    @if (warningMessage(); as mensaje) {
+
+    <div role="status" class="mb-6 rounded-xl border
+               border-amber-200 bg-amber-50
+               p-4 text-sm text-amber-800
+               dark:border-amber-900
+               dark:bg-amber-950/20
+               dark:text-amber-400">
+
+        {{ mensaje }}
+
+    </div>
+
+    }
+
     <!-- Estado de carga -->
 
     @if (loading() || empresaContexto.cargando()) {
@@ -410,7 +425,7 @@
 
             <!-- Resumen general -->
 
-            <mat-tab label="Resumen general">
+            <mat-tab label="Resumen general" [disabled]="renovacionEnCurso()">
 
                 <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
@@ -761,7 +776,7 @@
 
             <!-- Información contractual -->
 
-            <mat-tab label="Información contractual">
+            <mat-tab label="Información contractual" [disabled]="renovacionEnCurso()">
 
                 <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
@@ -1114,6 +1129,8 @@
                 contratoRenovado($event)
             " (renovacionEnCurso)="
                 cambiarEstadoRenovacion($event)
+            " (requiereActualizarContrato)="
+                actualizarDespuesDeRenovacion($event)
             ">
 
                     </app-contrato-renovaciones>

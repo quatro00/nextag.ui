@@ -100,7 +100,13 @@
 
         </div>
 
-        <button mat-stroked-button type="button" [disabled]="!contextoValido()" (click)="actualizar()">
+        <button mat-stroked-button type="button" [disabled]="
+        loading() ||
+        ocupado() ||
+        abriendoRenovacion() ||
+        abriendoDetalle() ||
+        !contextoValido()
+    " (click)="actualizar()">
 
             Reintentar
 
