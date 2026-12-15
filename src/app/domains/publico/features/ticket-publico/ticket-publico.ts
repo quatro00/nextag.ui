@@ -1,48 +1,37 @@
 import { HttpErrorResponse } from '@angular/common/http';
-
 import {
   Component,
   DestroyRef,
   inject,
   signal,
 } from '@angular/core';
-
 import { DatePipe } from '@angular/common';
-
 import {
   FormBuilder,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-
 import {
   ActivatedRoute,
   Router,
 } from '@angular/router';
-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import {
   firstValueFrom,
   forkJoin,
 } from 'rxjs';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-
 import { EtiquetaPublicaService } from
   '../../services/etiqueta-publica.service';
-
 import { TicketPublicoService } from
   '../../services/ticket-publico.service';
-
 import { EtiquetaPublica } from
   '../../types/etiqueta-publica.types';
-
 import {
   CategoriaTicketPublica,
   TicketPublicoCrear,

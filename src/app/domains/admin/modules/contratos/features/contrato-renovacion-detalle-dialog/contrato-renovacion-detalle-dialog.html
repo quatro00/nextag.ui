@@ -1,0 +1,486 @@
+<div class="w-full">
+
+    <!-- Encabezado -->
+
+    <div mat-dialog-title>
+
+        <div class="flex items-center gap-3">
+
+            <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
+
+                <mat-icon svgIcon="clipboard-list" />
+
+            </div>
+
+            <div>
+
+                <div class="text-xl font-semibold">
+
+                    Detalle de renovación
+
+                </div>
+
+                <div class="text-sm font-normal text-on-surface-variant">
+
+                    Renovación #{{ renovacion()?.numeroRenovacion ?? data.numeroRenovacion }}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <mat-dialog-content>
+
+        <div class="flex flex-col gap-5">
+
+            <!-- Estado de carga -->
+
+            @if (loading()) {
+
+                <div class="flex flex-col items-center justify-center gap-4 py-12">
+
+                    <mat-spinner
+                        [diameter]="40">
+                    </mat-spinner>
+
+                    <div class="text-sm text-on-surface-variant">
+
+                        Consultando información de la renovación...
+
+                    </div>
+
+                </div>
+
+            } @else if (errorMessage(); as mensaje) {
+
+                <!-- Error -->
+
+                <div class="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/20">
+
+                    <div class="font-semibold text-red-700 dark:text-red-400">
+
+                        No fue posible consultar la renovación
+
+                    </div>
+
+                    <div class="mt-2 text-sm text-red-600 dark:text-red-400">
+
+                        {{ mensaje }}
+
+                    </div>
+
+                </div>
+
+            } @else if (renovacion(); as r) {
+
+                <!-- Información general -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+
+                        <div>
+
+                            <div class="text-xs text-on-surface-variant">
+
+                                Número de renovación
+
+                            </div>
+
+                            <div class="mt-1 text-2xl font-semibold">
+
+                                #{{ r.numeroRenovacion }}
+
+                            </div>
+
+                        </div>
+
+                        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
+
+                            Registro histórico
+
+                        </span>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <div class="text-sm text-on-surface-variant">
+
+                            Fecha de renovación
+
+                        </div>
+
+                        <div class="mt-1 font-medium">
+
+                            {{ formatoFechaHora(r.fechaRenovacion) }}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Comparativo de vigencias -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="mb-4 text-lg font-semibold">
+
+                        Comparativo de vigencias
+
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <!-- Anterior -->
+
+                        <div class="rounded-xl bg-gray-50 p-4 dark:bg-gray-900/30">
+
+                            <div class="mb-4 font-semibold">
+
+                                Vigencia anterior
+
+                            </div>
+
+                            <dl class="space-y-4">
+
+                                <div>
+
+                                    <dt class="text-sm text-on-surface-variant">
+
+                                        Fecha de inicio
+
+                                    </dt>
+
+                                    <dd class="mt-1 font-medium">
+
+                                        {{ formatoFecha(r.fechaInicioAnterior) }}
+
+                                    </dd>
+
+                                </div>
+
+                                <div>
+
+                                    <dt class="text-sm text-on-surface-variant">
+
+                                        Fecha de vencimiento
+
+                                    </dt>
+
+                                    <dd class="mt-1 font-medium">
+
+                                        {{ formatoFecha(r.fechaFinAnterior) }}
+
+                                    </dd>
+
+                                </div>
+
+                            </dl>
+
+                        </div>
+
+                        <!-- Nueva -->
+
+                        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
+
+                            <div class="mb-4 font-semibold text-blue-700 dark:text-blue-300">
+
+                                Nueva vigencia
+
+                            </div>
+
+                            <dl class="space-y-4">
+
+                                <div>
+
+                                    <dt class="text-sm text-on-surface-variant">
+
+                                        Fecha de inicio
+
+                                    </dt>
+
+                                    <dd class="mt-1 font-medium">
+
+                                        {{ formatoFecha(r.fechaInicioNueva) }}
+
+                                    </dd>
+
+                                </div>
+
+                                <div>
+
+                                    <dt class="text-sm text-on-surface-variant">
+
+                                        Fecha de vencimiento
+
+                                    </dt>
+
+                                    <dd class="mt-1 font-semibold">
+
+                                        {{ formatoFecha(r.fechaFinNueva) }}
+
+                                    </dd>
+
+                                </div>
+
+                            </dl>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Comparativo económico -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="mb-4 text-lg font-semibold">
+
+                        Condiciones económicas
+
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div class="rounded-xl border p-4">
+
+                            <div class="text-sm text-on-surface-variant">
+
+                                Monto anterior
+
+                            </div>
+
+                            <div class="mt-2 break-words text-xl font-semibold">
+
+                                {{ formatoMonto(r.montoAnterior) }}
+
+                            </div>
+
+                        </div>
+
+                        <div class="rounded-xl border p-4">
+
+                            <div class="text-sm text-on-surface-variant">
+
+                                Nuevo monto
+
+                            </div>
+
+                            <div class="mt-2 break-words text-xl font-semibold">
+
+                                {{ formatoMonto(r.montoNuevo) }}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Variación -->
+
+                    <div class="mt-4 rounded-xl p-4"
+                        [class]="claseVariacion()">
+
+                        <div class="text-sm font-semibold">
+
+                            {{ textoVariacion() }}
+
+                        </div>
+
+                        @if (diferenciaMonto() !== null) {
+
+                            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                                <div>
+
+                                    <div class="text-xs">
+
+                                        Diferencia económica
+
+                                    </div>
+
+                                    <div class="mt-1 text-xl font-semibold">
+
+                                        {{ formatoDiferencia(diferenciaMonto()) }}
+
+                                    </div>
+
+                                </div>
+
+                                <div>
+
+                                    <div class="text-xs">
+
+                                        Variación porcentual
+
+                                    </div>
+
+                                    <div class="mt-1 text-xl font-semibold">
+
+                                        {{ formatoPorcentaje(porcentajeVariacion()) }}
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        }
+
+                    </div>
+
+                    <div class="mt-3 text-xs text-on-surface-variant">
+
+                        Importes expresados en la moneda actual del contrato:
+                        {{ data.moneda }}.
+
+                    </div>
+
+                </div>
+
+                <!-- Motivo -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="mb-3 text-lg font-semibold">
+
+                        Motivo de renovación
+
+                    </div>
+
+                    <div class="whitespace-pre-wrap break-words text-sm leading-relaxed">
+
+                        {{ r.motivo || 'Sin motivo registrado.' }}
+
+                    </div>
+
+                </div>
+
+                <!-- Observaciones -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="mb-3 text-lg font-semibold">
+
+                        Observaciones
+
+                    </div>
+
+                    <div class="whitespace-pre-wrap break-words text-sm leading-relaxed">
+
+                        {{ r.observaciones || 'Sin observaciones adicionales.' }}
+
+                    </div>
+
+                </div>
+
+                <!-- Auditoría -->
+
+                <div class="rounded-xl border p-5">
+
+                    <div class="mb-4 text-lg font-semibold">
+
+                        Información de auditoría
+
+                    </div>
+
+                    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Fecha de creación
+
+                            </dt>
+
+                            <dd class="mt-1 font-medium">
+
+                                {{ formatoFechaHora(r.fechaCreacion) }}
+
+                            </dd>
+
+                        </div>
+
+                        <div>
+
+                            <dt class="text-sm text-on-surface-variant">
+
+                                Última actualización
+
+                            </dt>
+
+                            <dd class="mt-1 font-medium">
+
+                                {{ r.fechaActualizacion
+                                    ? formatoFechaHora(r.fechaActualizacion)
+                                    : 'Sin modificaciones' }}
+
+                            </dd>
+
+                        </div>
+
+                    </dl>
+
+                </div>
+
+                <!-- Registro histórico -->
+
+                <div class="rounded-xl bg-gray-50 p-4 text-sm text-on-surface-variant dark:bg-gray-900/30">
+
+                    Esta información corresponde a un registro histórico
+                    de renovación y se encuentra disponible únicamente
+                    para consulta.
+
+                </div>
+
+            } @else {
+
+                <div class="rounded-xl border p-8 text-center text-on-surface-variant">
+
+                    No hay información disponible de la renovación.
+
+                </div>
+
+            }
+
+        </div>
+
+    </mat-dialog-content>
+
+    <!-- Acciones -->
+
+    <mat-dialog-actions align="end">
+
+        @if (errorMessage()) {
+
+            <button
+                mat-stroked-button
+                type="button"
+                [disabled]="loading() || !contextoValido()"
+                (click)="reintentar()">
+
+                Reintentar
+
+            </button>
+
+        }
+
+        <button
+            mat-flat-button
+            type="button"
+            (click)="cerrar()">
+
+            Cerrar
+
+        </button>
+
+    </mat-dialog-actions>
+
+</div>

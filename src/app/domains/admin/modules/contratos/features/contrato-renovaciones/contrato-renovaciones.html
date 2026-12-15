@@ -39,11 +39,12 @@
             @if (mostrarBotonRenovar()) {
 
             <button mat-flat-button type="button" [disabled]="
-                loading() ||
-                ocupado() ||
-                abriendoRenovacion() ||
-                !contextoValido()
-            " (click)="abrirRenovacion()">
+            loading() ||
+            ocupado() ||
+            abriendoRenovacion() ||
+            abriendoDetalle() ||
+            !contextoValido()
+        " (click)="abrirRenovacion()">
 
                 <mat-icon svgIcon="calendar" />
 
@@ -238,7 +239,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="w-full min-w-[1100px] text-left text-sm">
+            <table class="w-full min-w-[1200px] text-left text-sm">
 
                 <thead class="border-b bg-gray-50 dark:bg-gray-900/30">
 
@@ -285,7 +286,11 @@
                             Motivo
 
                         </th>
+                        <th class="px-4 py-4 text-center font-semibold">
 
+                            Acciones
+
+                        </th>
                     </tr>
 
                 </thead>
@@ -430,6 +435,28 @@
 
                         </td>
 
+                        <!-- Acciones -->
+
+                        <td class="whitespace-nowrap px-4 py-4 text-center">
+
+                            <button mat-stroked-button type="button" [disabled]="
+            loading() ||
+            ocupado() ||
+            abriendoRenovacion() ||
+            abriendoDetalle() ||
+            !contextoValido()
+        " [attr.aria-label]="
+            'Consultar renovación número ' +
+            renovacion.numeroRenovacion
+        " matTooltip="Consultar detalle de la renovación" (click)="verDetalleRenovacion(renovacion)">
+
+                                <mat-icon svgIcon="clipboard-list" />
+
+                                Ver detalle
+
+                            </button>
+
+                        </td>
                     </tr>
 
                     }
