@@ -24,18 +24,18 @@
         <div class="flex flex-wrap items-center gap-2">
 
             <button mat-stroked-button type="button" [disabled]="
-            loading() ||
-            ocupado() ||
-            abriendoRenovacion() ||
-            !contextoValido()
-        " (click)="actualizar()">
+    loading() ||
+    ocupado() ||
+    abriendoRenovacion() ||
+    abriendoDetalle() ||
+    !contextoValido()
+" (click)="actualizar()">
 
                 <mat-icon svgIcon="refresh-cw" />
 
                 Actualizar
 
             </button>
-
             @if (mostrarBotonRenovar()) {
 
             <button mat-flat-button type="button" [disabled]="
