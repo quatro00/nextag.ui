@@ -535,6 +535,8 @@ export default class ContratoRenovacionesComponent {
 
             this.loading() ||
 
+            this.errorMessage() !== null ||
+
             this.ocupado() ||
 
             this.abriendoRenovacion() ||
@@ -544,6 +546,7 @@ export default class ContratoRenovacionesComponent {
         ) {
             return;
         }
+
 
         const contratoId =
             this.contratoId();

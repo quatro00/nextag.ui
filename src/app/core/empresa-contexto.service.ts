@@ -34,9 +34,15 @@ export class EmpresaContextoService {
   }
 
   async cargar(): Promise<void> {
+
     const usuarioId = this.auth.user()?.id;
+
     if (!usuarioId) {
       this.limpiar();
+      return;
+    }
+
+    if (this.cambioEmpresaBloqueado()) {
       return;
     }
 

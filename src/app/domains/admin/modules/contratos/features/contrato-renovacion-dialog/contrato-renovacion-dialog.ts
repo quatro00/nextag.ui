@@ -339,8 +339,18 @@ export default class ContratoRenovacionDialog {
             )
             .subscribe({
                 next: informacion => {
-                    if (!this.contextoValido()) {
-                        this.dialogRef.close();
+
+                    if (
+                        !this.contextoValido() ||
+                        !this.tienePermisos()
+                    ) {
+
+                        this.loading.set(false);
+
+                        this.dialogRef.close({
+                            tipo: 'cancelada',
+                        });
+
                         return;
                     }
                     if (
@@ -364,9 +374,18 @@ export default class ContratoRenovacionDialog {
                 },
 
                 error: (error: unknown) => {
+
                     this.loading.set(false);
-                    if (!this.contextoValido()) {
-                        this.dialogRef.close();
+
+                    if (
+                        !this.contextoValido() ||
+                        !this.tienePermisos()
+                    ) {
+
+                        this.dialogRef.close({
+                            tipo: 'cancelada',
+                        });
+
                         return;
                     }
                     this.errorMessage.set(

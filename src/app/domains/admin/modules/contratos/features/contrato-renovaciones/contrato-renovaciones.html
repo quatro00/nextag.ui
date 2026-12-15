@@ -40,6 +40,7 @@
 
             <button mat-flat-button type="button" [disabled]="
             loading() ||
+            errorMessage() !== null ||
             ocupado() ||
             abriendoRenovacion() ||
             abriendoDetalle() ||
