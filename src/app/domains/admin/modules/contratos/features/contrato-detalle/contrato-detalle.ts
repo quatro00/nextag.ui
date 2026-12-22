@@ -67,6 +67,7 @@ import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.types';
 import ContratoActivosComponent from '../contrato-activos/contrato-activos';
 import { ContratoActivosService } from '../../services/contrato-activos.service';
+import { ContratoActivoRegistroSolicitud } from '../../types/contrato-activo.types';
 
 @Component({
     selector: 'app-contrato-detalle',
