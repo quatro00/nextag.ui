@@ -1,0 +1,698 @@
+<h2 mat-dialog-title>
+
+    Asociar activos al contrato
+
+</h2>
+
+
+<mat-dialog-content>
+
+    <div class="flex flex-col gap-5">
+
+        @if (cargandoCatalogos()) {
+
+            <div
+                class="flex flex-col items-center
+                       justify-center gap-4 py-12">
+
+                <mat-spinner [diameter]="40">
+                </mat-spinner>
+
+                <span class="text-sm text-on-surface-variant">
+
+                    Cargando catálogos...
+
+                </span>
+
+            </div>
+
+        } @else if (errorCatalogos(); as mensaje) {
+
+            <div
+                class="flex flex-col items-center gap-4
+                       rounded-xl border border-red-200
+                       p-6 text-center"
+                role="alert">
+
+                <div class="text-red-700 dark:text-red-400">
+
+                    {{ mensaje }}
+
+                </div>
+
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="cargarCatalogos()">
+
+                    Reintentar
+
+                </button>
+
+            </div>
+
+        } @else {
+
+            <!-- FILTROS -->
+
+            <form
+                [formGroup]="formFiltros"
+                (ngSubmit)="buscar()"
+                class="rounded-xl border p-4">
+
+                <div
+                    class="grid grid-cols-1 gap-3
+                           sm:grid-cols-2 lg:grid-cols-3">
+
+                    <mat-form-field
+                        appearance="outline"
+                        class="w-full sm:col-span-2">
+
+                        <mat-label>Buscar activo</mat-label>
+
+                        <input
+                            matInput
+                            formControlName="buscar"
+                            placeholder="Código, nombre, inventario o serie">
+
+                        <mat-icon
+                            matSuffix
+                            svgIcon="search" />
+
+                    </mat-form-field>
+
+
+                    <mat-form-field
+                        appearance="outline"
+                        class="w-full">
+
+                        <mat-label>Categoría</mat-label>
+
+                        <mat-select
+                            formControlName="categoriaActivoId">
+
+                            <mat-option value="">
+
+                                Todas
+
+                            </mat-option>
+
+                            @for (
+                                categoria of categorias();
+                                track categoria.id
+                            ) {
+
+                                <mat-option
+                                    [value]="categoria.id">
+
+                                    {{ categoria.nombre }}
+
+                                </mat-option>
+
+                            }
+
+                        </mat-select>
+
+                    </mat-form-field>
+
+
+                    <mat-form-field
+                        appearance="outline"
+                        class="w-full">
+
+                        <mat-label>Sucursal</mat-label>
+
+                        <mat-select formControlName="sucursalId">
+
+                            <mat-option value="">
+
+                                Todas
+
+                            </mat-option>
+
+                            @for (
+                                sucursal of sucursales();
+                                track sucursal.id
+                            ) {
+
+                                <mat-option
+                                    [value]="sucursal.id">
+
+                                    {{ sucursal.nombre }}
+
+                                </mat-option>
+
+                            }
+
+                        </mat-select>
+
+                    </mat-form-field>
+
+
+                    <mat-form-field
+                        appearance="outline"
+                        class="w-full">
+
+                        <mat-label>Ubicación</mat-label>
+
+                        <mat-select formControlName="ubicacionId">
+
+                            <mat-option value="">
+
+                                Todas
+
+                            </mat-option>
+
+                            @for (
+                                ubicacion of ubicacionesFiltradas();
+                                track ubicacion.id
+                            ) {
+
+                                <mat-option
+                                    [value]="ubicacion.id">
+
+                                    {{ ubicacion.nombre }}
+
+                                </mat-option>
+
+                            }
+
+                        </mat-select>
+
+                    </mat-form-field>
+
+
+                    <mat-form-field
+                        appearance="outline"
+                        class="w-full">
+
+                        <mat-label>Estado del activo</mat-label>
+
+                        <mat-select
+                            formControlName="estadoActivoId">
+
+                            <mat-option [value]="0">
+
+                                Todos
+
+                            </mat-option>
+
+                            @for (
+                                estado of estados();
+                                track estado.id
+                            ) {
+
+                                <mat-option
+                                    [value]="estado.id">
+
+                                    {{ estado.nombre }}
+
+                                </mat-option>
+
+                            }
+
+                        </mat-select>
+
+                    </mat-form-field>
+
+                </div>
+
+
+                <div class="flex flex-wrap justify-end gap-2">
+
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="loading()"
+                        (click)="limpiarFiltros()">
+
+                        Limpiar filtros
+
+                    </button>
+
+                    <button
+                        mat-flat-button
+                        type="submit"
+                        [disabled]="loading()">
+
+                        <mat-icon svgIcon="search" />
+
+                        Buscar
+
+                    </button>
+
+                </div>
+
+            </form>
+
+
+            <!-- RESUMEN DE SELECCIÓN -->
+
+            <div
+                class="flex flex-wrap items-center
+                       justify-between gap-3
+                       rounded-xl border p-4">
+
+                <div>
+
+                    <div class="font-semibold">
+
+                        {{ totalSeleccionados() }}
+                        activos seleccionados
+
+                    </div>
+
+                    <div class="text-sm text-on-surface-variant">
+
+                        Máximo {{ maxActivos }} por operación.
+
+                    </div>
+
+                </div>
+
+                <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="totalSeleccionados() === 0"
+                    (click)="limpiarSeleccion()">
+
+                    Limpiar selección
+
+                </button>
+
+            </div>
+
+
+            @if (validationMessage(); as mensaje) {
+
+                <div
+                    class="rounded-xl border border-amber-200
+                           bg-amber-50 p-3 text-sm
+                           text-amber-800
+                           dark:bg-amber-900/20
+                           dark:text-amber-400">
+
+                    {{ mensaje }}
+
+                </div>
+
+            }
+
+
+            <!-- LISTADO -->
+
+            @if (loading()) {
+
+                <div
+                    class="flex flex-col items-center
+                           justify-center gap-4 py-10"
+                    role="status">
+
+                    <mat-spinner [diameter]="36">
+                    </mat-spinner>
+
+                    <span class="text-sm text-on-surface-variant">
+
+                        Consultando activos disponibles...
+
+                    </span>
+
+                </div>
+
+            } @else if (errorMessage(); as mensaje) {
+
+                <div
+                    class="flex flex-col items-center
+                           gap-3 rounded-xl border
+                           border-red-200 p-6 text-center"
+                    role="alert">
+
+                    <div class="text-red-700 dark:text-red-400">
+
+                        {{ mensaje }}
+
+                    </div>
+
+                    <button
+                        mat-stroked-button
+                        type="button"
+                        (click)="reintentar()">
+
+                        Reintentar
+
+                    </button>
+
+                </div>
+
+            } @else {
+
+                <div class="overflow-hidden rounded-xl border">
+
+                    @if (disponibles().length === 0) {
+
+                        <div class="p-10 text-center">
+
+                            <div class="font-semibold">
+
+                                No se encontraron activos disponibles
+
+                            </div>
+
+                            <div
+                                class="mt-2 text-sm
+                                       text-on-surface-variant">
+
+                                Intenta modificar los filtros de búsqueda.
+
+                            </div>
+
+                        </div>
+
+                    } @else {
+
+                        <div class="overflow-x-auto">
+
+                            <table
+                                class="w-full min-w-[900px]
+                                       text-left text-sm">
+
+                                <thead
+                                    class="border-b
+                                           bg-surface-container">
+
+                                    <tr>
+
+                                        <th
+                                            scope="col"
+                                            class="w-16 px-3 py-3">
+
+                                            Selección
+
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Código
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Activo
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Identificación
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Categoría
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Ubicación
+                                        </th>
+
+                                        <th scope="col" class="px-3 py-3">
+                                            Estado
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    @for (
+                                        activo of disponibles();
+                                        track activo.id
+                                    ) {
+
+                                        <tr
+                                            class="border-b last:border-b-0
+                                                   hover:bg-surface-container"
+                                            [class.bg-primary-container]="
+                                                estaSeleccionado(activo.id)
+                                            ">
+
+                                            <td class="px-3 py-2">
+
+                                                <mat-checkbox
+
+                                                    [checked]="
+                                                        estaSeleccionado(activo.id)
+                                                    "
+
+                                                    [disabled]="
+                                                        !estaSeleccionado(activo.id) &&
+                                                        totalSeleccionados() >= maxActivos
+                                                    "
+
+                                                    [aria-label]="
+                                                        'Seleccionar ' + activo.nombre
+                                                    "
+
+                                                    (change)="
+                                                        cambiarSeleccion(
+                                                            activo,
+                                                            $event.checked
+                                                        )
+                                                    ">
+
+                                                </mat-checkbox>
+
+                                            </td>
+
+                                            <td class="px-3 py-3 font-medium">
+
+                                                {{ activo.codigo }}
+
+                                            </td>
+
+                                            <td class="px-3 py-3">
+
+                                                {{ activo.nombre }}
+
+                                            </td>
+
+                                            <td class="px-3 py-3">
+
+                                                <div>
+
+                                                    Inv:
+                                                    {{ activo.numeroInventario || '—' }}
+
+                                                </div>
+
+                                                <div
+                                                    class="text-xs
+                                                           text-on-surface-variant">
+
+                                                    Serie:
+                                                    {{ activo.numeroSerie || '—' }}
+
+                                                </div>
+
+                                            </td>
+
+                                            <td class="px-3 py-3">
+
+                                                {{ activo.categoriaActivoNombre }}
+
+                                            </td>
+
+                                            <td class="px-3 py-3">
+
+                                                <div>
+
+                                                    {{ activo.sucursalNombre }}
+
+                                                </div>
+
+                                                <div
+                                                    class="text-xs
+                                                           text-on-surface-variant">
+
+                                                    {{ activo.ubicacionNombre || '—' }}
+
+                                                </div>
+
+                                            </td>
+
+                                            <td class="px-3 py-3">
+
+                                                {{ activo.estadoActivoNombre }}
+
+                                            </td>
+
+                                        </tr>
+
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    }
+
+
+                    <mat-paginator
+
+                        [length]="totalRegistros()"
+
+                        [pageIndex]="pagina() - 1"
+
+                        [pageSize]="registrosPorPagina()"
+
+                        [pageSizeOptions]="opcionesPagina"
+
+                        [showFirstLastButtons]="true"
+
+                        [disabled]="loading()"
+
+                        (page)="cambiarPagina($event)">
+
+                    </mat-paginator>
+
+                </div>
+
+            }
+
+
+            <!-- ACTIVOS SELECCIONADOS -->
+
+            @if (totalSeleccionados() > 0) {
+
+                <details class="rounded-xl border p-4">
+
+                    <summary class="cursor-pointer font-semibold">
+
+                        Ver activos seleccionados
+                        ({{ totalSeleccionados() }})
+
+                    </summary>
+
+                    <div
+                        class="mt-4 max-h-56
+                               overflow-y-auto">
+
+                        @for (
+                            activo of seleccionados();
+                            track activo.id
+                        ) {
+
+                            <div
+                                class="flex items-center justify-between
+                                       gap-3 border-b py-2 last:border-b-0">
+
+                                <div>
+
+                                    <div class="text-sm font-medium">
+
+                                        {{ activo.nombre }}
+
+                                    </div>
+
+                                    <div
+                                        class="text-xs
+                                               text-on-surface-variant">
+
+                                        {{ activo.codigo }}
+                                        ·
+                                        {{ activo.numeroInventario || 'Sin inventario' }}
+
+                                    </div>
+
+                                </div>
+
+                                <button
+                                    mat-icon-button
+                                    type="button"
+                                    [attr.aria-label]="
+                                        'Quitar ' + activo.nombre
+                                    "
+                                    (click)="quitarSeleccion(activo.id)">
+
+                                    <mat-icon svgIcon="x" />
+
+                                </button>
+
+                            </div>
+
+                        }
+
+                    </div>
+
+                </details>
+
+            }
+
+
+            <!-- OBSERVACIONES -->
+
+            <mat-form-field
+                appearance="outline"
+                class="w-full">
+
+                <mat-label>Observaciones</mat-label>
+
+                <textarea
+                    matInput
+                    rows="3"
+                    [formControl]="observaciones"
+                    [maxlength]="maxObservaciones">
+                </textarea>
+
+                <mat-hint align="end">
+
+                    {{ observaciones.value.length }}
+                    /
+                    {{ maxObservaciones }}
+
+                </mat-hint>
+
+                @if (observaciones.hasError('maxlength')) {
+
+                    <mat-error>
+
+                        Las observaciones exceden
+                        la longitud permitida.
+
+                    </mat-error>
+
+                }
+
+            </mat-form-field>
+
+        }
+
+    </div>
+
+</mat-dialog-content>
+
+
+<mat-dialog-actions align="end">
+
+    <button
+        mat-stroked-button
+        type="button"
+        (click)="cancelar()">
+
+        Cancelar
+
+    </button>
+
+    <button
+        mat-flat-button
+        type="button"
+        [disabled]="
+            !puedeConfirmar() ||
+            observaciones.invalid
+        "
+        (click)="confirmar()">
+
+        Confirmar selección
+        ({{ totalSeleccionados() }})
+
+    </button>
+
+</mat-dialog-actions>

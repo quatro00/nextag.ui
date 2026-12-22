@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
     Component,
     computed,
+    DestroyRef,
     effect,
     inject,
     input,
@@ -19,6 +20,10 @@ import { ContratoActivo }
     from '../../types/contrato-activo.types';
 import { formatearFechaContrato }
     from '../../utils/contrato.utils';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import ContratoActivoAsociarDialog from '../contrato-activo-asociar-dialog/contrato-activo-asociar-dialog';
+import { ContratoActivoAsociarDialogData, ContratoActivoAsociarDialogResult } from '../../types/contrato-activo-asociar-dialog.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 
 interface EstadoConsultaActivos {
@@ -54,6 +59,18 @@ export default class ContratoActivosComponent {
     private readonly empresaContexto =
         inject(EmpresaContextoService);
 
+    private readonly dialog =
+        inject(MatDialog);
+
+    private readonly destroyRef =
+        inject(DestroyRef);
+
+    private dialogoAsociarRef?:
+
+        MatDialogRef<
+            ContratoActivoAsociarDialog,
+            ContratoActivoAsociarDialogResult
+        >;
 
     // =====================================================
     // INPUTS
@@ -71,6 +88,9 @@ export default class ContratoActivosComponent {
     readonly ocupado =
         input<boolean>(false);
 
+    readonly permiteAsociar =
+        input<boolean>(false);
+
 
     // =====================================================
     // ESTADO
@@ -82,10 +102,36 @@ export default class ContratoActivosComponent {
     private readonly recarga =
         signal(0);
 
+    protected readonly abriendoAsociacion =
+        signal(false);
+
+    protected readonly seleccionPendiente =
+        signal<ContratoActivoAsociarDialogResult | null>(
+            null
+        );
 
     // =====================================================
     // PROPIEDADES CALCULADAS
     // =====================================================
+
+    protected readonly puedeAbrirAsociacion =
+        computed(() =>
+
+            this.permiteAsociar() &&
+
+            this.visible() &&
+
+            this.contextoValido() &&
+
+            !this.loading() &&
+
+            !this.errorMessage() &&
+
+            !this.ocupado() &&
+
+            !this.abriendoAsociacion()
+
+        );
 
     protected readonly contextoValido =
         computed(() =>
@@ -95,7 +141,7 @@ export default class ContratoActivosComponent {
             !!this.empresaId() &&
 
             this.empresaId() ===
-                this.empresaContexto.seleccionada()?.id
+            this.empresaContexto.seleccionada()?.id
 
         );
 
@@ -327,6 +373,28 @@ export default class ContratoActivosComponent {
 
         });
 
+        effect(() => {
+
+            this.contratoId();
+
+            this.empresaId();
+
+            this.visible();
+
+            this.permiteAsociar();
+
+            this.empresaContexto.seleccionada()?.id;
+
+            untracked(() => {
+
+                this.dialogoAsociarRef?.close();
+
+                this.seleccionPendiente.set(null);
+
+            });
+
+        });
+
     }
 
 
@@ -350,6 +418,123 @@ export default class ContratoActivosComponent {
         this.recarga.update(x => x + 1);
     }
 
+    protected abrirAsociacion(): void {
+
+        if (!this.puedeAbrirAsociacion()) {
+            return;
+        }
+
+        const contratoId =
+            this.contratoId();
+
+        const empresaId =
+            this.empresaId();
+
+        const data:
+            ContratoActivoAsociarDialogData = {
+
+            contratoId,
+
+            empresaId,
+
+            seleccionInicial:
+                this.seleccionPendiente(),
+
+        };
+
+        this.abriendoAsociacion.set(true);
+
+        try {
+
+            const dialogRef = this.dialog.open<
+
+                ContratoActivoAsociarDialog,
+
+                ContratoActivoAsociarDialogData,
+
+                ContratoActivoAsociarDialogResult
+
+            >(
+
+                ContratoActivoAsociarDialog,
+
+                {
+
+                    data,
+
+                    width: '1200px',
+
+                    maxWidth: '95vw',
+
+                    maxHeight: '90vh',
+
+                    disableClose: true,
+
+                    autoFocus: false,
+
+                }
+
+            );
+
+            this.dialogoAsociarRef =
+                dialogRef;
+
+            dialogRef
+
+                .afterClosed()
+
+                .pipe(
+                    takeUntilDestroyed(this.destroyRef)
+                )
+
+                .subscribe(resultado => {
+
+                    this.dialogoAsociarRef =
+                        undefined;
+
+                    this.abriendoAsociacion.set(false);
+
+                    if (
+                        !resultado ||
+                        !this.visible() ||
+                        !this.permiteAsociar() ||
+                        !this.contextoValido() ||
+                        this.contratoId() !== contratoId ||
+                        this.empresaId() !== empresaId
+                    ) {
+                        return;
+                    }
+
+                    this.seleccionPendiente.set(
+                        resultado
+                    );
+
+                });
+
+        } catch (error) {
+
+            this.dialogoAsociarRef =
+                undefined;
+
+            this.abriendoAsociacion.set(false);
+
+            console.error(
+                'No fue posible abrir el diálogo de asociación.',
+                error
+            );
+
+        }
+    }
+
+
+    protected limpiarSeleccionPendiente(): void {
+
+        if (this.abriendoAsociacion()) {
+            return;
+        }
+
+        this.seleccionPendiente.set(null);
+    }
 
     // =====================================================
     // MÉTODOS PRIVADOS

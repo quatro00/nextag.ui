@@ -1117,9 +1117,11 @@
                 <ng-template matTabContent>
 
                     <app-contrato-activos [contratoId]="c.id" [empresaId]="c.empresaId" [visible]="
-                pestanaSeleccionada() ===
-                indicePestanaActivos
-            " [ocupado]="ocupado()">
+                        pestanaSeleccionada() ===
+                        indicePestanaActivos
+                    " [permiteAsociar]="
+                        acciones()?.asociarActivos === true
+                    " [ocupado]="ocupado()">
 
                     </app-contrato-activos>
 

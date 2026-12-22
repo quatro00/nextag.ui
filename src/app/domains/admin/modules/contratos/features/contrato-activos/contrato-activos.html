@@ -2,8 +2,7 @@
 
     <!-- Encabezado -->
 
-    <div
-        class="flex flex-col gap-4 sm:flex-row
+    <div class="flex flex-col gap-4 sm:flex-row
                sm:items-center sm:justify-between">
 
         <div>
@@ -23,20 +22,75 @@
 
         <div class="flex flex-wrap items-center gap-2">
 
-            <button
-                mat-stroked-button
-                type="button"
-                [disabled]="
-                    loading() ||
-                    ocupado() ||
-                    !visible() ||
-                    !contextoValido()
-                "
-                (click)="actualizar()">
+            <button mat-stroked-button type="button" [disabled]="
+        loading() ||
+        ocupado() ||
+        abriendoAsociacion() ||
+        !visible() ||
+        !contextoValido()
+    " (click)="actualizar()">
 
                 <mat-icon svgIcon="refresh-cw" />
 
                 Actualizar
+
+            </button>
+            @if (permiteAsociar()) {
+
+            <button mat-flat-button type="button" [disabled]="!puedeAbrirAsociacion()" (click)="abrirAsociacion()">
+
+                <mat-icon svgIcon="plus" />
+
+                Asociar activos
+
+            </button>
+
+            }
+        </div>
+
+    </div>
+
+    @if (seleccionPendiente(); as seleccion) {
+
+    <div class="flex flex-col gap-3
+               rounded-xl border border-amber-200
+               bg-amber-50 p-4
+               dark:border-amber-900
+               dark:bg-amber-900/20
+               sm:flex-row sm:items-center
+               sm:justify-between">
+
+        <div>
+
+            <div class="font-semibold
+                        text-amber-800 dark:text-amber-400">
+
+                {{ seleccion.activos.length }}
+                activos pendientes de asociar
+
+            </div>
+
+            <div class="mt-1 text-sm
+                        text-amber-800 dark:text-amber-400">
+
+                La selección todavía no ha sido registrada.
+
+            </div>
+
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+
+            <button mat-stroked-button type="button" [disabled]="!puedeAbrirAsociacion()" (click)="abrirAsociacion()">
+
+                Editar selección
+
+            </button>
+
+            <button mat-stroked-button type="button" [disabled]="abriendoAsociacion() || ocupado()"
+                (click)="limpiarSeleccionPendiente()">
+
+                Descartar
 
             </button>
 
@@ -44,291 +98,258 @@
 
     </div>
 
-
+    }
+    
     @if (!contextoValido()) {
 
-        <!-- Contexto no disponible -->
+    <!-- Contexto no disponible -->
 
-        <div
-            class="rounded-xl border p-8
+    <div class="rounded-xl border p-8
                    text-center text-on-surface-variant">
 
-            No se encuentra disponible
-            el contexto del contrato seleccionado.
+        No se encuentra disponible
+        el contexto del contrato seleccionado.
 
-        </div>
+    </div>
 
     } @else if (loading()) {
 
-        <!-- Indicador de carga -->
+    <!-- Indicador de carga -->
 
-        <div
-            class="flex flex-col items-center
+    <div class="flex flex-col items-center
                    justify-center gap-4 rounded-xl
-                   border py-16"
-            role="status">
+                   border py-16" role="status">
 
-            <mat-spinner [diameter]="40">
-            </mat-spinner>
+        <mat-spinner [diameter]="40">
+        </mat-spinner>
 
-            <div class="text-sm text-on-surface-variant">
+        <div class="text-sm text-on-surface-variant">
 
-                Consultando activos asociados...
-
-            </div>
+            Consultando activos asociados...
 
         </div>
 
+    </div>
+
     } @else if (errorMessage(); as mensaje) {
 
-        <!-- Error -->
+    <!-- Error -->
 
-        <div
-            class="flex flex-col items-center
+    <div class="flex flex-col items-center
                    gap-4 rounded-xl border
                    border-red-200 bg-red-50
                    p-8 text-center
                    dark:border-red-900
-                   dark:bg-red-900/20"
-            role="alert">
+                   dark:bg-red-900/20" role="alert">
 
-            <div
-                class="text-lg font-semibold
+        <div class="text-lg font-semibold
                        text-red-700 dark:text-red-400">
 
-                No fue posible cargar los activos
+            No fue posible cargar los activos
 
-            </div>
+        </div>
 
-            <div
-                class="text-sm text-red-700
+        <div class="text-sm text-red-700
                        dark:text-red-400">
 
-                {{ mensaje }}
+            {{ mensaje }}
 
-            </div>
+        </div>
 
-            <button
-                mat-stroked-button
-                type="button"
-                [disabled]="
+        <button mat-stroked-button type="button" [disabled]="
                     ocupado() ||
                     loading() ||
                     !contextoValido()
-                "
-                (click)="actualizar()">
+                " (click)="actualizar()">
 
-                Reintentar
+            Reintentar
 
-            </button>
+        </button>
 
-        </div>
+    </div>
 
     } @else {
 
-        <!-- Resumen -->
+    <!-- Resumen -->
 
-        <div class="rounded-xl border p-4">
+    <div class="rounded-xl border p-4">
 
-            <div class="text-sm text-on-surface-variant">
+        <div class="text-sm text-on-surface-variant">
 
-                Total de activos asociados
-
-            </div>
-
-            <div class="mt-2 text-3xl font-bold">
-
-                {{ totalActivos() }}
-
-            </div>
+            Total de activos asociados
 
         </div>
 
+        <div class="mt-2 text-3xl font-bold">
 
-        @if (totalActivos() === 0) {
+            {{ totalActivos() }}
 
-            <!-- Estado vacío -->
+        </div>
 
-            <div
-                class="flex flex-col items-center
+    </div>
+
+
+    @if (totalActivos() === 0) {
+
+    <!-- Estado vacío -->
+
+    <div class="flex flex-col items-center
                        justify-center gap-3
                        rounded-xl border
                        px-6 py-12 text-center">
 
-                <div class="text-lg font-semibold">
+        <div class="text-lg font-semibold">
 
-                    No hay activos asociados
+            No hay activos asociados
 
-                </div>
+        </div>
 
-                <div class="text-sm text-on-surface-variant">
+        <div class="text-sm text-on-surface-variant">
 
-                    Este contrato todavía no tiene
-                    activos asociados.
+            Este contrato todavía no tiene
+            activos asociados.
 
-                </div>
+        </div>
 
-            </div>
+    </div>
 
-        } @else {
+    } @else {
 
-            <!-- Listado de activos -->
+    <!-- Listado de activos -->
 
-            <div class="overflow-x-auto rounded-xl border">
+    <div class="overflow-x-auto rounded-xl border">
 
-                <table
-                    class="w-full min-w-[900px]
+        <table class="w-full min-w-[900px]
                            text-left text-sm">
 
-                    <thead
-                        class="border-b
+            <thead class="border-b
                                bg-surface-container
                                text-on-surface-variant">
 
-                        <tr>
+                <tr>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                Código
+                        Código
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                Activo
+                        Activo
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                N.º inventario
+                        N.º inventario
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                N.º serie
+                        N.º serie
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                Categoría
+                        Categoría
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                Estado del activo
+                        Estado del activo
 
-                            </th>
+                    </th>
 
-                            <th
-                                scope="col"
-                                class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
 
-                                Fecha de inclusión
+                        Fecha de inclusión
 
-                            </th>
+                    </th>
 
-                        </tr>
+                </tr>
 
-                    </thead>
+            </thead>
 
-                    <tbody>
+            <tbody>
 
-                        @for (activo of activos(); track activo.id) {
+                @for (activo of activos(); track activo.id) {
 
-                            <tr
-                                class="border-b last:border-b-0
+                <tr class="border-b last:border-b-0
                                        hover:bg-surface-container">
 
-                                <td
-                                    class="whitespace-nowrap
+                    <td class="whitespace-nowrap
                                            px-4 py-4 font-medium">
 
-                                    {{ activo.activoCodigo }}
+                        {{ activo.activoCodigo }}
 
-                                </td>
+                    </td>
 
-                                <td class="px-4 py-4">
+                    <td class="px-4 py-4">
 
-                                    <div class="font-medium">
+                        <div class="font-medium">
 
-                                        {{ activo.activoNombre }}
+                            {{ activo.activoNombre }}
 
-                                    </div>
+                        </div>
 
-                                </td>
+                    </td>
 
-                                <td
-                                    class="whitespace-nowrap
+                    <td class="whitespace-nowrap
                                            px-4 py-4">
 
-                                    {{ activo.numeroInventario || '—' }}
+                        {{ activo.numeroInventario || '—' }}
 
-                                </td>
+                    </td>
 
-                                <td
-                                    class="whitespace-nowrap
+                    <td class="whitespace-nowrap
                                            px-4 py-4">
 
-                                    {{ activo.numeroSerie || '—' }}
+                        {{ activo.numeroSerie || '—' }}
 
-                                </td>
+                    </td>
 
-                                <td class="px-4 py-4">
+                    <td class="px-4 py-4">
 
-                                    {{ activo.categoriaActivoNombre }}
+                        {{ activo.categoriaActivoNombre }}
 
-                                </td>
+                    </td>
 
-                                <td class="px-4 py-4">
+                    <td class="px-4 py-4">
 
-                                    <span
-                                        class="inline-flex
+                        <span class="inline-flex
                                                rounded-full
                                                bg-surface-container-high
                                                px-3 py-1 text-xs
                                                font-medium">
 
-                                        {{ activo.estadoActivoNombre }}
+                            {{ activo.estadoActivoNombre }}
 
-                                    </span>
+                        </span>
 
-                                </td>
+                    </td>
 
-                                <td
-                                    class="whitespace-nowrap
+                    <td class="whitespace-nowrap
                                            px-4 py-4">
 
-                                    {{ formatoFecha(activo.fechaInclusion) }}
+                        {{ formatoFecha(activo.fechaInclusion) }}
 
-                                </td>
+                    </td>
 
-                            </tr>
+                </tr>
 
-                        }
+                }
 
-                    </tbody>
+            </tbody>
 
-                </table>
+        </table>
 
-            </div>
+    </div>
 
-        }
+    }
 
     }
 
