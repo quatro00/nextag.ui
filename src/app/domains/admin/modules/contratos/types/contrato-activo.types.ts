@@ -125,3 +125,9 @@ export interface ActivoContrato {
 
     asociacionVigente: boolean;
 }
+
+export interface ContratoActivoRegistroSolicitud {
+    contratoId: string;
+    empresaId: string;
+    dto: ContratoActivoAsociar;
+}

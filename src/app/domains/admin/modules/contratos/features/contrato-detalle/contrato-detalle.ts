@@ -66,6 +66,7 @@ import ContratoRenovacionesComponent
 import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.types';
 import ContratoActivosComponent from '../contrato-activos/contrato-activos';
+import { ContratoActivosService } from '../../services/contrato-activos.service';
 
 @Component({
     selector: 'app-contrato-detalle',
@@ -116,6 +117,9 @@ export default class ContratoDetalleComponent
     private readonly contratosService =
         inject(ContratosService);
 
+    private readonly contratoActivosService =
+        inject(ContratoActivosService);
+
     protected readonly empresaContexto =
         inject(EmpresaContextoService);
 
@@ -153,13 +157,16 @@ export default class ContratoDetalleComponent
         signal<string | null>(null);
 
     protected readonly pestanaSeleccionada =
-    signal(0);
+        signal(0);
 
     protected readonly indicePestanaActivos = 2;
 
     protected readonly indicePestanaRenovaciones = 3;
 
     protected readonly renovacionEnCurso =
+        signal(false);
+
+    protected readonly asociacionEnCurso =
         signal(false);
 
     private readonly empresaDetalle =
@@ -239,6 +246,8 @@ export default class ContratoDetalleComponent
         this.confirmando() ||
 
         this.renovacionEnCurso() ||
+
+        this.asociacionEnCurso() ||
 
         this.operacionActual() !== null
 
@@ -617,6 +626,323 @@ export default class ContratoDetalleComponent
         ]);
     }
 
+    protected async registrarAsociacion(
+        solicitud: ContratoActivoRegistroSolicitud
+    ): Promise<void> {
+
+        const contrato =
+            this.contrato();
+
+        const empresaId =
+            this.empresaContexto.empresaId;
+
+        if (
+
+            this.destruido ||
+
+            this.ocupado() ||
+
+            !contrato ||
+
+            !empresaId ||
+
+            this.empresaDetalle() !== empresaId ||
+
+            contrato.id !== this.id() ||
+
+            contrato.id !== solicitud.contratoId ||
+
+            contrato.empresaId !== empresaId ||
+
+            solicitud.empresaId !== empresaId ||
+
+            this.acciones()?.asociarActivos !== true ||
+
+            this.pestanaSeleccionada() !==
+            this.indicePestanaActivos
+
+        ) {
+            return;
+        }
+
+        const contratoId =
+            contrato.id;
+
+        const secuencia =
+            this.secuenciaCarga;
+
+        const activoIds =
+            solicitud.dto.activoIds;
+
+        const idsUnicos =
+            new Set(activoIds);
+
+        const observaciones =
+            solicitud.dto.observaciones?.trim()
+            || null;
+
+        if (
+
+            activoIds.length === 0 ||
+
+            activoIds.length > 200 ||
+
+            idsUnicos.size !== activoIds.length ||
+
+            activoIds.some(
+                id => !id?.trim()
+            ) ||
+
+            (observaciones?.length ?? 0) > 1000
+
+        ) {
+
+            this.warningMessage.set(
+
+                'La selección de activos o las observaciones no son válidas.'
+
+            );
+
+            return;
+        }
+
+        // Bloquear el componente antes de enviar la petición.
+
+        this.asociacionEnCurso.set(true);
+
+        this.errorMessage.set(null);
+
+        this.successMessage.set(null);
+
+        this.warningMessage.set(null);
+
+        const tokenBloqueo =
+
+            this.empresaContexto.bloquearCambioEmpresa(
+
+                'Existe un registro de asociaciones de activos en curso.'
+
+            );
+
+        try {
+
+            const resultado = await firstValueFrom(
+
+                this.contratoActivosService.asociar(
+
+                    contratoId,
+
+                    {
+
+                        activoIds: [...activoIds],
+
+                        observaciones,
+
+                    }
+
+                )
+
+            );
+
+            if (
+
+                !this.contextoVigente(
+
+                    empresaId,
+
+                    contratoId,
+
+                    secuencia
+
+                )
+
+            ) {
+                return;
+            }
+
+            // Validar que la respuesta corresponda
+            // exactamente a los activos solicitados.
+
+            const respuestaValida =
+
+                Array.isArray(resultado) &&
+
+                resultado.length === activoIds.length &&
+
+                new Set(
+                    resultado.map(x => x.activoId)
+                ).size === activoIds.length &&
+
+                new Set(
+                    resultado.map(x => x.id)
+                ).size === activoIds.length &&
+
+                resultado.every(x =>
+
+                    !!x.id &&
+
+                    x.empresaId === empresaId &&
+
+                    x.contratoId === contratoId &&
+
+                    x.asociacionVigente === true &&
+
+                    x.fechaExclusion === null &&
+
+                    idsUnicos.has(x.activoId)
+
+                );
+
+            if (!respuestaValida) {
+
+                this.warningMessage.set(
+
+                    'No fue posible verificar el resultado del registro. Consulta los activos asociados antes de intentar nuevamente.'
+
+                );
+
+            } else {
+
+                const total =
+                    resultado.length;
+
+                this.successMessage.set(
+
+                    total === 1
+
+                        ? 'Activo asociado correctamente al contrato.'
+
+                        : `${total} activos asociados correctamente al contrato.`
+
+                );
+
+            }
+
+            // Mantener seleccionada la pestaña de activos.
+
+            this.pestanaSeleccionada.set(
+                this.indicePestanaActivos
+            );
+
+            // Recargar el contrato desde el servidor.
+
+            this.cargarContrato(
+
+                empresaId,
+
+                contratoId,
+
+                true
+
+            );
+
+        } catch (error: unknown) {
+
+            if (
+
+                !this.contextoVigente(
+
+                    empresaId,
+
+                    contratoId,
+
+                    secuencia
+
+                )
+
+            ) {
+                return;
+            }
+
+            this.successMessage.set(null);
+
+            if (error instanceof HttpErrorResponse) {
+
+                if (error.status === 409) {
+
+                    this.warningMessage.set(
+
+                        'La información cambió durante el registro. Se actualizará el contrato. Revisa los activos asociados antes de realizar una nueva selección.'
+
+                    );
+
+                } else if (
+
+                    error.status === 400 ||
+
+                    error.status === 403 ||
+
+                    error.status === 404
+
+                ) {
+
+                    this.warningMessage.set(
+
+                        this.mensajeError(
+
+                            error,
+
+                            'No fue posible registrar los activos seleccionados.'
+
+                        )
+
+                    );
+
+                } else {
+
+                    this.warningMessage.set(
+
+                        'No fue posible confirmar el resultado del registro. Verifica los activos asociados antes de intentar nuevamente.'
+
+                    );
+
+                }
+
+            } else {
+
+                this.warningMessage.set(
+
+                    'No fue posible confirmar el resultado del registro. Verifica los activos asociados antes de intentar nuevamente.'
+
+                );
+
+            }
+
+            this.pestanaSeleccionada.set(
+
+                this.indicePestanaActivos
+
+            );
+
+            this.cargarContrato(
+
+                empresaId,
+
+                contratoId,
+
+                true
+
+            );
+
+        } finally {
+
+            // Liberar siempre el bloqueo de empresa.
+
+            this.empresaContexto.desbloquearCambioEmpresa(
+
+                tokenBloqueo
+
+            );
+
+            if (!this.destruido) {
+
+                this.asociacionEnCurso.set(false);
+
+            }
+
+        }
+    }
+
     protected contratoRenovado(
         resultado: ContratoRenovacionResultado
     ): void {
@@ -724,19 +1050,43 @@ export default class ContratoDetalleComponent
     ): void {
 
         if (
-            this.renovacionEnCurso() &&
-            indice !== this.indicePestanaRenovaciones
+
+            this.asociacionEnCurso() &&
+
+            indice !== this.indicePestanaActivos
+
         ) {
 
             this.pestanaSeleccionada.set(
+
+                this.indicePestanaActivos
+
+            );
+
+            return;
+        }
+
+        if (
+
+            this.renovacionEnCurso() &&
+
+            indice !== this.indicePestanaRenovaciones
+
+        ) {
+
+            this.pestanaSeleccionada.set(
+
                 this.indicePestanaRenovaciones
+
             );
 
             return;
         }
 
         this.pestanaSeleccionada.set(
+
             indice
+
         );
     }
 
@@ -1107,11 +1457,15 @@ export default class ContratoDetalleComponent
     public puedeSalir(): boolean {
 
         return !(
+
             this.operacionActual() !== null ||
 
             this.confirmando() ||
 
-            this.renovacionEnCurso()
+            this.renovacionEnCurso() ||
+
+            this.asociacionEnCurso()
+
         );
     }
 

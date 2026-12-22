@@ -52,54 +52,154 @@
 
     @if (seleccionPendiente(); as seleccion) {
 
-    <div class="flex flex-col gap-3
+    <div class="flex flex-col gap-4
                rounded-xl border border-amber-200
                bg-amber-50 p-4
                dark:border-amber-900
-               dark:bg-amber-900/20
-               sm:flex-row sm:items-center
-               sm:justify-between">
+               dark:bg-amber-900/20">
 
-        <div>
+        <!-- Información de la selección -->
 
-            <div class="font-semibold
-                        text-amber-800 dark:text-amber-400">
+        <div class="flex flex-col gap-3
+                   sm:flex-row sm:items-center
+                   sm:justify-between">
 
-                {{ seleccion.activos.length }}
-                activos pendientes de asociar
+            <div>
+
+                <div class="font-semibold
+                           text-amber-800
+                           dark:text-amber-400">
+
+                    {{ seleccion.activos.length }}
+                    activos pendientes de asociar
+
+                </div>
+
+                <div class="mt-1 text-sm
+                           text-amber-800
+                           dark:text-amber-400">
+
+                    La selección todavía no ha sido registrada.
+
+                </div>
 
             </div>
 
-            <div class="mt-1 text-sm
-                        text-amber-800 dark:text-amber-400">
 
-                La selección todavía no ha sido registrada.
+            @if (!confirmandoRegistro()) {
+
+            <div class="flex flex-wrap gap-2">
+
+                <button mat-stroked-button type="button" [disabled]="!puedeAbrirAsociacion()"
+                    (click)="abrirAsociacion()">
+
+                    Editar selección
+
+                </button>
+
+                <button mat-stroked-button type="button" [disabled]="
+                            abriendoAsociacion() ||
+                            ocupado()
+                        " (click)="limpiarSeleccionPendiente()">
+
+                    Descartar
+
+                </button>
+
+                <button mat-flat-button type="button" [disabled]="!puedeRegistrarAsociacion()"
+                    (click)="prepararRegistro()">
+
+                    <mat-icon svgIcon="check" />
+
+                    Registrar asociaciones
+
+                </button>
+
+            </div>
+
+            }
+
+        </div>
+
+
+        <!-- Confirmación del registro -->
+
+        @if (confirmandoRegistro()) {
+
+        <div class="flex flex-col gap-4
+                       rounded-xl border
+                       border-amber-300 p-4
+                       dark:border-amber-800">
+
+            <div>
+
+                <div class="font-semibold">
+
+                    Confirmar asociación de activos
+
+                </div>
+
+                <div class="mt-2 text-sm">
+
+                    Se asociarán
+                    <strong>
+                        {{ seleccion.activos.length }}
+                    </strong>
+                    activos al contrato seleccionado.
+
+                    ¿Deseas continuar?
+
+                </div>
+
+                @if (seleccion.observaciones; as observaciones) {
+
+                <div class="mt-3 text-sm">
+
+                    <div class="font-medium">
+
+                        Observaciones
+
+                    </div>
+
+                    <div class="mt-1 whitespace-pre-wrap
+                                       break-words">
+
+                        {{ observaciones }}
+
+                    </div>
+
+                </div>
+
+                }
+
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2">
+
+                <button mat-stroked-button type="button" [disabled]="ocupado()"
+                    (click)="cancelarConfirmacionRegistro()">
+
+                    Cancelar
+
+                </button>
+
+                <button mat-flat-button type="button" [disabled]="!puedeRegistrarAsociacion()"
+                    (click)="registrarSeleccion()">
+
+                    Confirmar registro
+
+                </button>
 
             </div>
 
         </div>
 
-        <div class="flex flex-wrap gap-2">
-
-            <button mat-stroked-button type="button" [disabled]="!puedeAbrirAsociacion()" (click)="abrirAsociacion()">
-
-                Editar selección
-
-            </button>
-
-            <button mat-stroked-button type="button" [disabled]="abriendoAsociacion() || ocupado()"
-                (click)="limpiarSeleccionPendiente()">
-
-                Descartar
-
-            </button>
-
-        </div>
+        }
 
     </div>
 
     }
-    
+
     @if (!contextoValido()) {
 
     <!-- Contexto no disponible -->

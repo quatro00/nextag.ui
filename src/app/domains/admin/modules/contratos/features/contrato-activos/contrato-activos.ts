@@ -6,6 +6,7 @@ import {
     effect,
     inject,
     input,
+    output,
     signal,
     untracked,
 } from '@angular/core';
@@ -16,7 +17,7 @@ import { EmpresaContextoService }
     from '@/app/core/empresa-contexto.service';
 import { ContratoActivosService }
     from '../../services/contrato-activos.service';
-import { ContratoActivo }
+import { ContratoActivo, ContratoActivoRegistroSolicitud }
     from '../../types/contrato-activo.types';
 import { formatearFechaContrato }
     from '../../utils/contrato.utils';
@@ -93,6 +94,13 @@ export default class ContratoActivosComponent {
 
 
     // =====================================================
+    // OUTPUTS
+    // =====================================================
+
+    readonly solicitudRegistro =
+        output<ContratoActivoRegistroSolicitud>();
+
+    // =====================================================
     // ESTADO
     // =====================================================
 
@@ -110,9 +118,25 @@ export default class ContratoActivosComponent {
             null
         );
 
+    protected readonly confirmandoRegistro =
+        signal(false);
     // =====================================================
     // PROPIEDADES CALCULADAS
     // =====================================================
+
+    protected readonly puedeRegistrarAsociacion =
+        computed(() => {
+
+            const seleccion =
+                this.seleccionPendiente();
+
+            return (
+                this.puedeAbrirAsociacion() &&
+                seleccion !== null &&
+                seleccion.activos.length > 0 &&
+                seleccion.activos.length <= 200
+            );
+        });
 
     protected readonly puedeAbrirAsociacion =
         computed(() =>
@@ -374,23 +398,15 @@ export default class ContratoActivosComponent {
         });
 
         effect(() => {
-
             this.contratoId();
-
             this.empresaId();
-
             this.visible();
-
             this.permiteAsociar();
-
             this.empresaContexto.seleccionada()?.id;
-
             untracked(() => {
-
                 this.dialogoAsociarRef?.close();
-
                 this.seleccionPendiente.set(null);
-
+                this.confirmandoRegistro.set(false);
             });
 
         });
@@ -431,6 +447,8 @@ export default class ContratoActivosComponent {
             return;
         }
 
+        this.confirmandoRegistro.set(false);
+        
         const contratoId =
             this.contratoId();
 
@@ -533,12 +551,82 @@ export default class ContratoActivosComponent {
         }
     }
 
+    protected prepararRegistro(): void {
+
+        if (!this.puedeRegistrarAsociacion()) {
+            return;
+        }
+
+        this.confirmandoRegistro.set(true);
+    }
+
+
+    protected cancelarConfirmacionRegistro(): void {
+
+        this.confirmandoRegistro.set(false);
+    }
+
+
+    protected registrarSeleccion(): void {
+
+        if (
+            !this.confirmandoRegistro() ||
+            !this.puedeRegistrarAsociacion()
+        ) {
+            return;
+        }
+
+        const seleccion =
+            this.seleccionPendiente();
+
+        if (!seleccion) {
+            return;
+        }
+
+        const solicitud:
+            ContratoActivoRegistroSolicitud = {
+
+            contratoId:
+                this.contratoId(),
+
+            empresaId:
+                this.empresaId(),
+
+            dto: {
+
+                activoIds:
+                    seleccion.activos.map(
+                        x => x.id
+                    ),
+
+                observaciones:
+                    seleccion.observaciones?.trim()
+                    || null,
+
+            },
+
+        };
+
+        this.confirmandoRegistro.set(false);
+
+        this.solicitudRegistro.emit(
+            solicitud
+        );
+    }
 
     protected limpiarSeleccionPendiente(): void {
 
-        if (this.abriendoAsociacion()) {
+        if (
+
+            this.abriendoAsociacion() ||
+
+            this.ocupado()
+
+        ) {
             return;
         }
+
+        this.confirmandoRegistro.set(false);
 
         this.seleccionPendiente.set(null);
     }

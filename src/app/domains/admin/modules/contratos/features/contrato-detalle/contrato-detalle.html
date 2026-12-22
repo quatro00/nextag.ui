@@ -6,11 +6,7 @@
 
         <div class="flex items-center gap-4">
 
-            <button matIconButton aria-label="Regresar al listado" [disabled]="
-    confirmando() ||
-    renovacionEnCurso() ||
-    operacionActual() !== null
-">
+            <button matIconButton aria-label="Regresar al listado" [disabled]="!puedeSalir()" (click)="volver()">
 
                 <mat-icon svgIcon="arrow-left" />
 
@@ -48,6 +44,35 @@
         </button>
 
     </div>
+
+    @if (asociacionEnCurso()) {
+
+    <div class="mb-6 flex items-center gap-4
+               rounded-xl border
+               bg-surface-container p-4" role="status">
+
+        <mat-spinner [diameter]="24">
+        </mat-spinner>
+
+        <div>
+
+            <div class="font-semibold">
+
+                Registrando asociaciones de activos
+
+            </div>
+
+            <div class="mt-1 text-sm text-on-surface-variant">
+
+                Espera a que finalice la operación.
+
+            </div>
+
+        </div>
+
+    </div>
+
+    }
 
     <!-- Mensajes -->
 
@@ -425,7 +450,10 @@
 
             <!-- Resumen general -->
 
-            <mat-tab label="Resumen general" [disabled]="renovacionEnCurso()">
+            <mat-tab label="Resumen general" [disabled]="
+        renovacionEnCurso() ||
+        asociacionEnCurso()
+    ">
 
                 <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
@@ -776,7 +804,10 @@
 
             <!-- Información contractual -->
 
-            <mat-tab label="Información contractual" [disabled]="renovacionEnCurso()">
+            <mat-tab label="Información contractual" [disabled]="
+        renovacionEnCurso() ||
+        asociacionEnCurso()
+    ">
 
                 <div class="grid grid-cols-1 gap-6 p-6 xl:grid-cols-2">
 
@@ -1117,11 +1148,13 @@
                 <ng-template matTabContent>
 
                     <app-contrato-activos [contratoId]="c.id" [empresaId]="c.empresaId" [visible]="
-                        pestanaSeleccionada() ===
-                        indicePestanaActivos
-                    " [permiteAsociar]="
-                        acciones()?.asociarActivos === true
-                    " [ocupado]="ocupado()">
+                pestanaSeleccionada() ===
+                indicePestanaActivos
+            " [permiteAsociar]="
+                acciones()?.asociarActivos === true
+            " [ocupado]="ocupado()" (solicitudRegistro)="
+                registrarAsociacion($event)
+            ">
 
                     </app-contrato-activos>
 
@@ -1129,8 +1162,7 @@
 
             </mat-tab>
 
-            <mat-tab label="Renovaciones">
-
+            <mat-tab label="Renovaciones" [disabled]="asociacionEnCurso()">
                 <ng-template matTabContent>
 
                     <app-contrato-renovaciones [contratoId]="c.id" [empresaId]="c.empresaId" [moneda]="c.moneda"
