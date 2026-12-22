@@ -395,6 +395,13 @@ export default class ContratoActivosComponent {
 
         });
 
+
+        this.destroyRef.onDestroy(() => {
+
+            this.dialogoAsociarRef?.close();
+
+        });
+
     }
 
 
