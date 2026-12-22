@@ -1110,9 +1110,21 @@
 
             </mat-tab>
 
-            <!-- Próximos módulos -->
+            <!-- Activos asociados -->
 
-            <mat-tab label="Activos asociados" disabled>
+            <mat-tab label="Activos asociados" [disabled]="renovacionEnCurso()">
+
+                <ng-template matTabContent>
+
+                    <app-contrato-activos [contratoId]="c.id" [empresaId]="c.empresaId" [visible]="
+                pestanaSeleccionada() ===
+                indicePestanaActivos
+            " [ocupado]="ocupado()">
+
+                    </app-contrato-activos>
+
+                </ng-template>
+
             </mat-tab>
 
             <mat-tab label="Renovaciones">

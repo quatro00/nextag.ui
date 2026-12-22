@@ -1,0 +1,335 @@
+<div class="flex flex-col gap-6 p-4 sm:p-6">
+
+    <!-- Encabezado -->
+
+    <div
+        class="flex flex-col gap-4 sm:flex-row
+               sm:items-center sm:justify-between">
+
+        <div>
+
+            <div class="text-xl font-semibold">
+                Activos asociados
+            </div>
+
+            <div class="mt-1 text-sm text-on-surface-variant">
+
+                Consulta los activos relacionados
+                con este contrato.
+
+            </div>
+
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+
+            <button
+                mat-stroked-button
+                type="button"
+                [disabled]="
+                    loading() ||
+                    ocupado() ||
+                    !visible() ||
+                    !contextoValido()
+                "
+                (click)="actualizar()">
+
+                <mat-icon svgIcon="refresh-cw" />
+
+                Actualizar
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+    @if (!contextoValido()) {
+
+        <!-- Contexto no disponible -->
+
+        <div
+            class="rounded-xl border p-8
+                   text-center text-on-surface-variant">
+
+            No se encuentra disponible
+            el contexto del contrato seleccionado.
+
+        </div>
+
+    } @else if (loading()) {
+
+        <!-- Indicador de carga -->
+
+        <div
+            class="flex flex-col items-center
+                   justify-center gap-4 rounded-xl
+                   border py-16"
+            role="status">
+
+            <mat-spinner [diameter]="40">
+            </mat-spinner>
+
+            <div class="text-sm text-on-surface-variant">
+
+                Consultando activos asociados...
+
+            </div>
+
+        </div>
+
+    } @else if (errorMessage(); as mensaje) {
+
+        <!-- Error -->
+
+        <div
+            class="flex flex-col items-center
+                   gap-4 rounded-xl border
+                   border-red-200 bg-red-50
+                   p-8 text-center
+                   dark:border-red-900
+                   dark:bg-red-900/20"
+            role="alert">
+
+            <div
+                class="text-lg font-semibold
+                       text-red-700 dark:text-red-400">
+
+                No fue posible cargar los activos
+
+            </div>
+
+            <div
+                class="text-sm text-red-700
+                       dark:text-red-400">
+
+                {{ mensaje }}
+
+            </div>
+
+            <button
+                mat-stroked-button
+                type="button"
+                [disabled]="
+                    ocupado() ||
+                    loading() ||
+                    !contextoValido()
+                "
+                (click)="actualizar()">
+
+                Reintentar
+
+            </button>
+
+        </div>
+
+    } @else {
+
+        <!-- Resumen -->
+
+        <div class="rounded-xl border p-4">
+
+            <div class="text-sm text-on-surface-variant">
+
+                Total de activos asociados
+
+            </div>
+
+            <div class="mt-2 text-3xl font-bold">
+
+                {{ totalActivos() }}
+
+            </div>
+
+        </div>
+
+
+        @if (totalActivos() === 0) {
+
+            <!-- Estado vacío -->
+
+            <div
+                class="flex flex-col items-center
+                       justify-center gap-3
+                       rounded-xl border
+                       px-6 py-12 text-center">
+
+                <div class="text-lg font-semibold">
+
+                    No hay activos asociados
+
+                </div>
+
+                <div class="text-sm text-on-surface-variant">
+
+                    Este contrato todavía no tiene
+                    activos asociados.
+
+                </div>
+
+            </div>
+
+        } @else {
+
+            <!-- Listado de activos -->
+
+            <div class="overflow-x-auto rounded-xl border">
+
+                <table
+                    class="w-full min-w-[900px]
+                           text-left text-sm">
+
+                    <thead
+                        class="border-b
+                               bg-surface-container
+                               text-on-surface-variant">
+
+                        <tr>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                Código
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                Activo
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                N.º inventario
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                N.º serie
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                Categoría
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                Estado del activo
+
+                            </th>
+
+                            <th
+                                scope="col"
+                                class="px-4 py-3 font-medium">
+
+                                Fecha de inclusión
+
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @for (activo of activos(); track activo.id) {
+
+                            <tr
+                                class="border-b last:border-b-0
+                                       hover:bg-surface-container">
+
+                                <td
+                                    class="whitespace-nowrap
+                                           px-4 py-4 font-medium">
+
+                                    {{ activo.activoCodigo }}
+
+                                </td>
+
+                                <td class="px-4 py-4">
+
+                                    <div class="font-medium">
+
+                                        {{ activo.activoNombre }}
+
+                                    </div>
+
+                                </td>
+
+                                <td
+                                    class="whitespace-nowrap
+                                           px-4 py-4">
+
+                                    {{ activo.numeroInventario || '—' }}
+
+                                </td>
+
+                                <td
+                                    class="whitespace-nowrap
+                                           px-4 py-4">
+
+                                    {{ activo.numeroSerie || '—' }}
+
+                                </td>
+
+                                <td class="px-4 py-4">
+
+                                    {{ activo.categoriaActivoNombre }}
+
+                                </td>
+
+                                <td class="px-4 py-4">
+
+                                    <span
+                                        class="inline-flex
+                                               rounded-full
+                                               bg-surface-container-high
+                                               px-3 py-1 text-xs
+                                               font-medium">
+
+                                        {{ activo.estadoActivoNombre }}
+
+                                    </span>
+
+                                </td>
+
+                                <td
+                                    class="whitespace-nowrap
+                                           px-4 py-4">
+
+                                    {{ formatoFecha(activo.fechaInclusion) }}
+
+                                </td>
+
+                            </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        }
+
+    }
+
+</div>

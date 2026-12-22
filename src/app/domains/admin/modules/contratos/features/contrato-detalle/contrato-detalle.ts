@@ -65,6 +65,7 @@ import ContratoRenovacionesComponent
     from '../contrato-renovaciones/contrato-renovaciones';
 import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.types';
+import ContratoActivosComponent from '../contrato-activos/contrato-activos';
 
 @Component({
     selector: 'app-contrato-detalle',
@@ -78,6 +79,7 @@ import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.typ
         MatTooltipModule,
         MatTabsModule,
         ContratoRenovacionesComponent,
+        ContratoActivosComponent,
     ],
 })
 export default class ContratoDetalleComponent
@@ -151,7 +153,9 @@ export default class ContratoDetalleComponent
         signal<string | null>(null);
 
     protected readonly pestanaSeleccionada =
-        signal(0);
+    signal(0);
+
+    protected readonly indicePestanaActivos = 2;
 
     protected readonly indicePestanaRenovaciones = 3;
 
