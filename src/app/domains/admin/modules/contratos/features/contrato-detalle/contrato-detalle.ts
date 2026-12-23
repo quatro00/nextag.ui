@@ -67,7 +67,7 @@ import { ContratoSalidaProtegida } from '../../types/contrato-salida.types';
 import { ContratoRenovacionResultado } from '../../types/contrato-renovacion.types';
 import ContratoActivosComponent from '../contrato-activos/contrato-activos';
 import { ContratoActivosService } from '../../services/contrato-activos.service';
-import { ContratoActivoRegistroSolicitud } from '../../types/contrato-activo.types';
+import { ContratoActivoExclusionSolicitud, ContratoActivoRegistroSolicitud } from '../../types/contrato-activo.types';
 
 @Component({
     selector: 'app-contrato-detalle',
@@ -938,6 +938,304 @@ export default class ContratoDetalleComponent
             if (!this.destruido) {
 
                 this.asociacionEnCurso.set(false);
+
+            }
+
+        }
+    }
+
+    protected async excluirAsociacion(
+        solicitud: ContratoActivoExclusionSolicitud
+    ): Promise<void> {
+
+        const contrato =
+            this.contrato();
+
+        const empresaId =
+            this.empresaContexto.empresaId;
+
+        // Validar permisos y contexto.
+
+        if (
+
+            this.destruido ||
+
+            this.ocupado() ||
+
+            !contrato ||
+
+            !empresaId ||
+
+            this.empresaDetalle() !== empresaId ||
+
+            contrato.id !== this.id() ||
+
+            contrato.id !== solicitud.contratoId ||
+
+            contrato.empresaId !== empresaId ||
+
+            solicitud.empresaId !== empresaId ||
+
+            this.acciones()?.excluirActivos !== true ||
+
+            this.pestanaSeleccionada() !==
+            this.indicePestanaActivos
+
+        ) {
+
+            return;
+        }
+
+        const contratoId =
+            contrato.id;
+
+        const secuencia =
+            this.secuenciaCarga;
+
+        const motivo =
+            solicitud.dto.motivo?.trim();
+
+        if (
+
+            !solicitud.asociacionId?.trim() ||
+
+            !solicitud.activoId?.trim() ||
+
+            !motivo ||
+
+            motivo.length > 500
+
+        ) {
+
+            this.warningMessage.set(
+
+                'La información de exclusión no es válida.'
+
+            );
+
+            return;
+        }
+
+        // Bloquear operaciones.
+
+        this.asociacionEnCurso.set(true);
+
+        this.errorMessage.set(null);
+
+        this.successMessage.set(null);
+
+        this.warningMessage.set(null);
+
+        const tokenBloqueo =
+
+            this.empresaContexto.bloquearCambioEmpresa(
+
+                'Existe una exclusión de activo en curso.'
+
+            );
+
+        try {
+
+            const resultado = await firstValueFrom(
+
+                this.contratoActivosService.excluir(
+
+                    contratoId,
+
+                    solicitud.asociacionId,
+
+                    {
+                        motivo,
+                    }
+
+                )
+
+            );
+
+            if (
+
+                !this.contextoVigente(
+
+                    empresaId,
+
+                    contratoId,
+
+                    secuencia
+
+                )
+
+            ) {
+
+                return;
+            }
+
+            // Verificar que el API devolvió
+            // exactamente la asociación excluida.
+
+            const respuestaValida =
+
+                !!resultado &&
+
+                resultado.id === solicitud.asociacionId &&
+
+                resultado.activoId === solicitud.activoId &&
+
+                resultado.empresaId === empresaId &&
+
+                resultado.contratoId === contratoId &&
+
+                resultado.asociacionVigente === false &&
+
+                !!resultado.fechaExclusion &&
+
+                resultado.motivoExclusion === motivo;
+
+            if (!respuestaValida) {
+
+                this.warningMessage.set(
+
+                    'No fue posible verificar el resultado de la exclusión. Consulta los activos asociados antes de intentar nuevamente.'
+
+                );
+
+            } else {
+
+                this.successMessage.set(
+
+                    'Activo excluido correctamente del contrato.'
+
+                );
+
+            }
+
+        } catch (error: unknown) {
+
+            if (
+
+                !this.contextoVigente(
+
+                    empresaId,
+
+                    contratoId,
+
+                    secuencia
+
+                )
+
+            ) {
+
+                return;
+            }
+
+            this.successMessage.set(null);
+
+            if (error instanceof HttpErrorResponse) {
+
+                if (error.status === 409) {
+
+                    this.warningMessage.set(
+
+                        'La información cambió durante la exclusión. Se actualizará el contrato.'
+
+                    );
+
+                } else if (
+
+                    error.status === 400 ||
+
+                    error.status === 403 ||
+
+                    error.status === 404
+
+                ) {
+
+                    this.warningMessage.set(
+
+                        this.mensajeError(
+
+                            error,
+
+                            'No fue posible excluir el activo del contrato.'
+
+                        )
+
+                    );
+
+                } else {
+
+                    this.warningMessage.set(
+
+                        'No fue posible confirmar el resultado de la exclusión. Verifica los activos asociados antes de intentar nuevamente.'
+
+                    );
+
+                }
+
+            } else {
+
+                this.warningMessage.set(
+
+                    'No fue posible confirmar el resultado de la exclusión.'
+
+                );
+
+            }
+
+        } finally {
+
+            try {
+
+                if (
+
+                    this.contextoVigente(
+
+                        empresaId,
+
+                        contratoId,
+
+                        secuencia
+
+                    )
+
+                ) {
+
+                    // Permanecer en la pestaña de activos.
+
+                    this.pestanaSeleccionada.set(
+
+                        this.indicePestanaActivos
+
+                    );
+
+                    // Recargar el contrato y los activos desde el API.
+
+                    this.cargarContrato(
+
+                        empresaId,
+
+                        contratoId,
+
+                        true
+
+                    );
+
+                }
+
+            } finally {
+
+                // Liberar siempre el bloqueo de empresa.
+
+                this.empresaContexto.desbloquearCambioEmpresa(
+
+                    tokenBloqueo
+
+                );
+
+                if (!this.destruido) {
+
+                    this.asociacionEnCurso.set(false);
+
+                }
 
             }
 

@@ -26,6 +26,7 @@
         loading() ||
         ocupado() ||
         abriendoAsociacion() ||
+        abriendoExclusion() ||
         !visible() ||
         !contextoValido()
     " (click)="actualizar()">
@@ -369,7 +370,15 @@
                         Fecha de inclusión
 
                     </th>
+                    @if (permiteExcluir()) {
 
+                    <th scope="col" class="px-4 py-3 text-right font-medium">
+
+                        Acciones
+
+                    </th>
+
+                    }
                 </tr>
 
             </thead>
@@ -438,7 +447,21 @@
                         {{ formatoFecha(activo.fechaInclusion) }}
 
                     </td>
+                    @if (permiteExcluir()) {
 
+                    <td class="whitespace-nowrap px-4 py-4 text-right">
+
+                        <button mat-stroked-button type="button" [disabled]="!puedeExcluirActivo(activo)"
+                            [attr.aria-label]="'Excluir activo ' + activo.activoCodigo"
+                            (click)="abrirExclusion(activo)">
+
+                            Excluir
+
+                        </button>
+
+                    </td>
+
+                    }
                 </tr>
 
                 }

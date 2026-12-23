@@ -1,0 +1,164 @@
+<div mat-dialog-title>
+
+    <div class="flex items-center gap-3">
+
+        <div class="flex size-11 shrink-0 items-center
+                    justify-center rounded-xl
+                    bg-red-100 text-red-700
+                    dark:bg-red-900/30 dark:text-red-400">
+
+            <mat-icon svgIcon="circle-x" />
+
+        </div>
+
+        <span class="text-xl font-semibold">
+
+            Excluir activo del contrato
+
+        </span>
+
+    </div>
+
+</div>
+
+<form
+    [formGroup]="form"
+    (ngSubmit)="confirmar()">
+
+    <mat-dialog-content>
+
+        <div class="flex flex-col gap-5">
+
+            <!-- Información del activo -->
+
+            <div class="rounded-xl border p-4">
+
+                <div class="text-xs text-on-surface-variant">
+
+                    Activo seleccionado
+
+                </div>
+
+                <div class="mt-1 font-semibold">
+
+                    {{ data.activoNombre }}
+
+                </div>
+
+                <div class="mt-1 text-sm text-primary">
+
+                    {{ data.activoCodigo }}
+
+                </div>
+
+                @if (data.numeroSerie) {
+
+                    <div class="mt-2 text-sm">
+
+                        N.º serie: {{ data.numeroSerie }}
+
+                    </div>
+
+                }
+
+            </div>
+
+            <!-- Información de la operación -->
+
+            <div class="rounded-xl border border-amber-200
+                        bg-amber-50 p-4 text-sm text-amber-800
+                        dark:border-amber-900
+                        dark:bg-amber-900/20
+                        dark:text-amber-400">
+
+                El activo dejará de estar asociado a este
+                contrato y se conservará el historial de
+                la asociación.
+
+                <br><br>
+
+                Esta operación no elimina el activo
+                del inventario.
+
+            </div>
+
+            <!-- Motivo -->
+
+            <mat-form-field class="w-full">
+
+                <mat-label>
+
+                    Motivo de exclusión
+
+                </mat-label>
+
+                <textarea
+                    matInput
+                    rows="5"
+                    formControlName="motivo"
+                    [maxlength]="maxMotivo"
+                    placeholder="Describe por qué se excluye el activo..."
+                    required>
+                </textarea>
+
+                <mat-hint align="end">
+
+                    {{ form.controls.motivo.value.length }}/{{ maxMotivo }}
+
+                </mat-hint>
+
+                @if (
+                    form.controls.motivo.hasError('required') ||
+                    form.controls.motivo.hasError('pattern')
+                ) {
+
+                    <mat-error>
+
+                        El motivo de exclusión es obligatorio.
+
+                    </mat-error>
+
+                }
+
+                @if (
+                    form.controls.motivo.hasError('maxlength')
+                ) {
+
+                    <mat-error>
+
+                        Máximo {{ maxMotivo }} caracteres.
+
+                    </mat-error>
+
+                }
+
+            </mat-form-field>
+
+        </div>
+
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+
+        <button
+            mat-stroked-button
+            type="button"
+            (click)="cancelar()">
+
+            Regresar
+
+        </button>
+
+        <button
+            mat-flat-button
+            type="submit"
+            [disabled]="form.invalid"
+            class="!bg-red-700 !text-white">
+
+            Excluir activo
+
+        </button>
+
+    </mat-dialog-actions>
+
+</form>

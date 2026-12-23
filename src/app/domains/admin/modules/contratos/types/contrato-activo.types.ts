@@ -131,3 +131,11 @@ export interface ContratoActivoRegistroSolicitud {
     empresaId: string;
     dto: ContratoActivoAsociar;
 }
+
+export interface ContratoActivoExclusionSolicitud {
+    contratoId: string;
+    empresaId: string;
+    asociacionId: string;
+    activoId: string;
+    dto: ContratoActivoExcluir;
+}

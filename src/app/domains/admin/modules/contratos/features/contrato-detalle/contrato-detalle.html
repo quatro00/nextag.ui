@@ -58,7 +58,7 @@
 
             <div class="font-semibold">
 
-                Registrando asociaciones de activos
+                Actualizando asociaciones de activos
 
             </div>
 
@@ -1148,13 +1148,17 @@
                 <ng-template matTabContent>
 
                     <app-contrato-activos [contratoId]="c.id" [empresaId]="c.empresaId" [visible]="
-                pestanaSeleccionada() ===
-                indicePestanaActivos
-            " [permiteAsociar]="
-                acciones()?.asociarActivos === true
-            " [ocupado]="ocupado()" (solicitudRegistro)="
-                registrarAsociacion($event)
-            ">
+        pestanaSeleccionada() ===
+        indicePestanaActivos
+    " [permiteAsociar]="
+        acciones()?.asociarActivos === true
+    " [permiteExcluir]="
+        acciones()?.excluirActivos === true
+    " [ocupado]="ocupado()" (solicitudRegistro)="
+        registrarAsociacion($event)
+    " (solicitudExclusion)="
+        excluirAsociacion($event)
+    ">
 
                     </app-contrato-activos>
 

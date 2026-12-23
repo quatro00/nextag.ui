@@ -17,7 +17,7 @@ import { EmpresaContextoService }
     from '@/app/core/empresa-contexto.service';
 import { ContratoActivosService }
     from '../../services/contrato-activos.service';
-import { ContratoActivo, ContratoActivoRegistroSolicitud }
+import { ContratoActivo, ContratoActivoExcluir, ContratoActivoExclusionSolicitud, ContratoActivoRegistroSolicitud }
     from '../../types/contrato-activo.types';
 import { formatearFechaContrato }
     from '../../utils/contrato.utils';
@@ -25,6 +25,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import ContratoActivoAsociarDialog from '../contrato-activo-asociar-dialog/contrato-activo-asociar-dialog';
 import { ContratoActivoAsociarDialogData, ContratoActivoAsociarDialogResult } from '../../types/contrato-activo-asociar-dialog.types';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import ContratoActivoExcluirDialog from '../contrato-activo-excluir-dialog/contrato-activo-excluir-dialog';
 
 
 interface EstadoConsultaActivos {
@@ -73,6 +74,12 @@ export default class ContratoActivosComponent {
             ContratoActivoAsociarDialogResult
         >;
 
+    private dialogoExcluirRef?:
+        MatDialogRef<
+            ContratoActivoExcluirDialog,
+            ContratoActivoExcluir
+        >;
+
     // =====================================================
     // INPUTS
     // =====================================================
@@ -92,13 +99,17 @@ export default class ContratoActivosComponent {
     readonly permiteAsociar =
         input<boolean>(false);
 
-
+    readonly permiteExcluir =
+        input<boolean>(false);
     // =====================================================
     // OUTPUTS
     // =====================================================
 
     readonly solicitudRegistro =
         output<ContratoActivoRegistroSolicitud>();
+
+    readonly solicitudExclusion =
+        output<ContratoActivoExclusionSolicitud>();
 
     // =====================================================
     // ESTADO
@@ -120,6 +131,9 @@ export default class ContratoActivosComponent {
 
     protected readonly confirmandoRegistro =
         signal(false);
+
+    protected readonly abriendoExclusion =
+        signal(false);
     // =====================================================
     // PROPIEDADES CALCULADAS
     // =====================================================
@@ -140,20 +154,14 @@ export default class ContratoActivosComponent {
 
     protected readonly puedeAbrirAsociacion =
         computed(() =>
-
             this.permiteAsociar() &&
-
             this.visible() &&
-
             this.contextoValido() &&
-
             !this.loading() &&
-
             !this.errorMessage() &&
-
             !this.ocupado() &&
-
-            !this.abriendoAsociacion()
+            !this.abriendoAsociacion() &&
+            !this.abriendoExclusion()
 
         );
 
@@ -402,20 +410,20 @@ export default class ContratoActivosComponent {
             this.empresaId();
             this.visible();
             this.permiteAsociar();
+            this.permiteExcluir();
             this.empresaContexto.seleccionada()?.id;
             untracked(() => {
                 this.dialogoAsociarRef?.close();
+                this.dialogoExcluirRef?.close();
                 this.seleccionPendiente.set(null);
                 this.confirmandoRegistro.set(false);
             });
-
         });
 
 
         this.destroyRef.onDestroy(() => {
-
             this.dialogoAsociarRef?.close();
-
+            this.dialogoExcluirRef?.close();
         });
 
     }
@@ -425,14 +433,65 @@ export default class ContratoActivosComponent {
     // ACCIONES
     // =====================================================
 
+    protected puedeExcluirActivo(
+        activo: ContratoActivo
+    ): boolean {
+
+        return (
+
+            this.permiteExcluir() &&
+
+            this.visible() &&
+
+            this.contextoValido() &&
+
+            !this.loading() &&
+
+            !this.errorMessage() &&
+
+            !this.ocupado() &&
+
+            !this.abriendoAsociacion() &&
+
+            !this.abriendoExclusion() &&
+
+            !this.seleccionPendiente() &&
+
+            !this.confirmandoRegistro() &&
+
+            !!activo.id &&
+
+            !!activo.activoId &&
+
+            activo.empresaId === this.empresaId() &&
+
+            activo.contratoId === this.contratoId() &&
+
+            activo.asociacionVigente === true &&
+
+            activo.fechaExclusion === null
+
+        );
+    }
+
     protected actualizar(): void {
 
         if (
+
             this.loading() ||
+
             this.ocupado() ||
+
+            this.abriendoAsociacion() ||
+
+            this.abriendoExclusion() ||
+
             !this.visible() ||
+
             !this.contextoValido()
+
         ) {
+
             return;
         }
 
@@ -448,7 +507,7 @@ export default class ContratoActivosComponent {
         }
 
         this.confirmandoRegistro.set(false);
-        
+
         const contratoId =
             this.contratoId();
 
@@ -501,24 +560,17 @@ export default class ContratoActivosComponent {
 
             );
 
-            this.dialogoAsociarRef =
-                dialogRef;
+            this.dialogoAsociarRef = dialogRef;
 
             dialogRef
-
                 .afterClosed()
-
                 .pipe(
                     takeUntilDestroyed(this.destroyRef)
                 )
-
                 .subscribe(resultado => {
-
                     this.dialogoAsociarRef =
                         undefined;
-
                     this.abriendoAsociacion.set(false);
-
                     if (
                         !resultado ||
                         !this.visible() ||
@@ -548,6 +600,139 @@ export default class ContratoActivosComponent {
                 error
             );
 
+        }
+    }
+
+    protected abrirExclusion(
+        activo: ContratoActivo
+    ): void {
+
+        if (!this.puedeExcluirActivo(activo)) {
+
+            return;
+        }
+
+        const contratoId =
+            this.contratoId();
+        const empresaId =
+            this.empresaId();
+        const asociacionId =
+            activo.id;
+        const activoId =
+            activo.activoId;
+        this.abriendoExclusion.set(true);
+        try {
+            const dialogRef = this.dialog.open<
+                ContratoActivoExcluirDialog,
+                ContratoActivo,
+                ContratoActivoExcluir
+            >(
+                ContratoActivoExcluirDialog,
+                {
+                    data: activo,
+                    width: '560px',
+                    maxWidth: '95vw',
+                    maxHeight: '90vh',
+                    disableClose: true,
+                    autoFocus: false,
+                }
+
+            );
+
+            this.dialogoExcluirRef =
+                dialogRef;
+
+            dialogRef.afterClosed()
+
+                .pipe(
+                    takeUntilDestroyed(this.destroyRef)
+                )
+
+                .subscribe(resultado => {
+
+                    this.dialogoExcluirRef =
+                        undefined;
+
+                    this.abriendoExclusion.set(false);
+
+                    if (
+
+                        !resultado ||
+
+                        this.contratoId() !== contratoId ||
+
+                        this.empresaId() !== empresaId
+
+                    ) {
+
+                        return;
+                    }
+
+                    const asociacionActual =
+                        this.activos().find(x =>
+
+                            x.id === asociacionId &&
+
+                            x.activoId === activoId
+
+                        );
+
+                    if (
+
+                        !asociacionActual ||
+
+                        !this.puedeExcluirActivo(asociacionActual)
+
+                    ) {
+
+                        return;
+                    }
+
+                    const motivo =
+                        resultado.motivo?.trim();
+
+                    if (!motivo || motivo.length > 500) {
+
+                        return;
+                    }
+
+                    const solicitud:
+                        ContratoActivoExclusionSolicitud = {
+
+                        contratoId,
+
+                        empresaId,
+
+                        asociacionId,
+
+                        activoId,
+
+                        dto: {
+                            motivo,
+                        },
+
+                    };
+
+                    this.solicitudExclusion.emit(
+                        solicitud
+                    );
+
+                });
+
+        } catch (error) {
+
+            this.dialogoExcluirRef =
+                undefined;
+
+            this.abriendoExclusion.set(false);
+
+            console.error(
+
+                'No fue posible abrir el diálogo de exclusión.',
+
+                error
+
+            );
         }
     }
 
