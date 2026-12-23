@@ -1,0 +1,428 @@
+<section class="flex flex-col gap-5 rounded-xl border p-4 sm:p-6">
+
+    <!-- Encabezado -->
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+
+        <div>
+
+            <div class="text-lg font-semibold">
+
+                Historial de asociaciones
+
+            </div>
+
+            <div class="mt-1 text-sm text-on-surface-variant">
+
+                Consulta las inclusiones y exclusiones
+                de activos realizadas en este contrato.
+
+            </div>
+
+        </div>
+
+        <button
+            mat-stroked-button
+            type="button"
+            [disabled]="
+                loading() ||
+                ocupado() ||
+                !contextoValido()
+            "
+            (click)="actualizar()">
+
+            <mat-icon svgIcon="refresh-cw" />
+
+            Actualizar historial
+
+        </button>
+
+    </div>
+
+
+    @if (!contextoValido()) {
+
+        <div class="rounded-xl border p-8
+                    text-center text-on-surface-variant">
+
+            No se encuentra disponible
+            el contexto del contrato.
+
+        </div>
+
+    } @else if (ocupado()) {
+
+        <div class="flex items-center justify-center gap-3
+                    rounded-xl border p-8" role="status">
+
+            <mat-spinner [diameter]="24" />
+
+            Actualizando información del contrato...
+
+        </div>
+
+    } @else if (loading()) {
+
+        <!-- Cargando historial -->
+
+        <div class="flex flex-col items-center
+                    justify-center gap-4
+                    rounded-xl border py-12" role="status">
+
+            <mat-spinner [diameter]="40" />
+
+            <div class="text-sm text-on-surface-variant">
+
+                Consultando historial de asociaciones...
+
+            </div>
+
+        </div>
+
+    } @else if (errorMessage(); as mensaje) {
+
+        <!-- Error -->
+
+        <div class="flex flex-col items-center gap-4
+                    rounded-xl border border-red-200
+                    bg-red-50 p-8 text-center
+                    dark:border-red-900
+                    dark:bg-red-900/20" role="alert">
+
+            <div class="font-semibold
+                        text-red-700 dark:text-red-400">
+
+                No fue posible cargar el historial
+
+            </div>
+
+            <div class="text-sm
+                        text-red-700 dark:text-red-400">
+
+                {{ mensaje }}
+
+            </div>
+
+            <button
+                mat-stroked-button
+                type="button"
+                (click)="actualizar()">
+
+                Reintentar
+
+            </button>
+
+        </div>
+
+    } @else {
+
+        <!-- Resumen -->
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+            <div class="rounded-xl border p-4">
+
+                <div class="text-sm text-on-surface-variant">
+
+                    Total de asociaciones
+
+                </div>
+
+                <div class="mt-2 text-2xl font-bold">
+
+                    {{ totalHistorial() }}
+
+                </div>
+
+            </div>
+
+            <div class="rounded-xl border p-4">
+
+                <div class="text-sm text-on-surface-variant">
+
+                    Vigentes
+
+                </div>
+
+                <div class="mt-2 text-2xl font-bold
+                            text-green-700 dark:text-green-400">
+
+                    {{ totalVigentes() }}
+
+                </div>
+
+            </div>
+
+            <div class="rounded-xl border p-4">
+
+                <div class="text-sm text-on-surface-variant">
+
+                    Excluidas
+
+                </div>
+
+                <div class="mt-2 text-2xl font-bold
+                            text-red-700 dark:text-red-400">
+
+                    {{ totalExcluidas() }}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Filtros -->
+
+        <div class="flex flex-wrap items-center
+                    justify-between gap-3">
+
+            <mat-button-toggle-group
+
+                [value]="filtro()"
+
+                (change)="cambiarFiltro($event.value)"
+
+                aria-label="Estado de las asociaciones">
+
+                <mat-button-toggle value="todas">
+
+                    Todas
+
+                </mat-button-toggle>
+
+                <mat-button-toggle value="vigentes">
+
+                    Vigentes
+
+                </mat-button-toggle>
+
+                <mat-button-toggle value="excluidas">
+
+                    Excluidas
+
+                </mat-button-toggle>
+
+            </mat-button-toggle-group>
+
+            <div class="text-sm text-on-surface-variant">
+
+                {{ historialFiltrado().length }}
+                registros encontrados
+
+            </div>
+
+        </div>
+
+
+        @if (historialFiltrado().length === 0) {
+
+            <!-- Estado vacío -->
+
+            <div class="flex flex-col items-center
+                        gap-3 rounded-xl border
+                        px-6 py-12 text-center">
+
+                <div class="font-semibold">
+
+                    No hay registros para mostrar
+
+                </div>
+
+                @if (totalHistorial() === 0) {
+
+                    <div class="text-sm text-on-surface-variant">
+
+                        Este contrato todavía no tiene
+                        historial de asociaciones.
+
+                    </div>
+
+                } @else {
+
+                    <div class="text-sm text-on-surface-variant">
+
+                        No existen asociaciones
+                        que coincidan con el filtro seleccionado.
+
+                    </div>
+
+                }
+
+            </div>
+
+        } @else {
+
+            <!-- Tabla de historial -->
+
+            <div class="overflow-x-auto rounded-xl border">
+
+                <table class="w-full min-w-[1200px]
+                              text-left text-sm">
+
+                    <thead class="border-b
+                                  bg-surface-container
+                                  text-on-surface-variant">
+
+                        <tr>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Código
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Activo
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                N.º serie
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Asociación
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Fecha de inclusión
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Fecha de exclusión
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Motivo de exclusión
+
+                            </th>
+
+                            <th scope="col" class="px-4 py-3">
+
+                                Observaciones
+
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @for (
+                            item of historialFiltrado();
+                            track item.id
+                        ) {
+
+                            <tr class="border-b last:border-b-0
+                                       hover:bg-surface-container
+                                       align-top">
+
+                                <td class="whitespace-nowrap
+                                           px-4 py-4 font-medium">
+
+                                    {{ item.activoCodigo }}
+
+                                </td>
+
+                                <td class="px-4 py-4">
+
+                                    <div class="font-medium">
+
+                                        {{ item.activoNombre }}
+
+                                    </div>
+
+                                    <div class="mt-1 text-xs
+                                                text-on-surface-variant">
+
+                                        {{ item.categoriaActivoNombre }}
+
+                                    </div>
+
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-4">
+
+                                    {{ item.numeroSerie || '—' }}
+
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-4">
+
+                                    <span
+                                        class="inline-flex rounded-full
+                                               px-3 py-1 text-xs font-medium"
+                                        [class]="item.asociacionVigente
+                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                            : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'">
+
+                                        {{ item.asociacionVigente
+                                            ? 'Vigente'
+                                            : 'Excluida' }}
+
+                                    </span>
+
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-4">
+
+                                    {{ formatoFecha(item.fechaInclusion) }}
+
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-4">
+
+                                    {{ formatoFecha(item.fechaExclusion) }}
+
+                                </td>
+
+                                <td class="min-w-[200px] px-4 py-4">
+
+                                    <div class="whitespace-pre-wrap
+                                                break-words">
+
+                                        {{ item.motivoExclusion || '—' }}
+
+                                    </div>
+
+                                </td>
+
+                                <td class="min-w-[200px] px-4 py-4">
+
+                                    <div class="whitespace-pre-wrap
+                                                break-words">
+
+                                        {{ item.observaciones || '—' }}
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        }
+
+    }
+
+</section>

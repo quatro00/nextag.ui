@@ -26,6 +26,7 @@ import ContratoActivoAsociarDialog from '../contrato-activo-asociar-dialog/contr
 import { ContratoActivoAsociarDialogData, ContratoActivoAsociarDialogResult } from '../../types/contrato-activo-asociar-dialog.types';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import ContratoActivoExcluirDialog from '../contrato-activo-excluir-dialog/contrato-activo-excluir-dialog';
+import ContratoActivosHistorialComponent from '../contrato-activos-historial/contrato-activos-historial';
 
 
 interface EstadoConsultaActivos {
@@ -51,6 +52,7 @@ interface EstadoConsultaActivos {
         MatButtonModule,
         MatIconModule,
         MatProgressSpinnerModule,
+        ContratoActivosHistorialComponent,
     ],
 })
 export default class ContratoActivosComponent {
@@ -134,9 +136,21 @@ export default class ContratoActivosComponent {
 
     protected readonly abriendoExclusion =
         signal(false);
+
+    protected readonly historialVisible =
+        signal(false);
     // =====================================================
     // PROPIEDADES CALCULADAS
     // =====================================================
+
+    protected readonly puedeConsultarHistorial =
+        computed(() =>
+            this.visible() &&
+            this.contextoValido() &&
+            !this.ocupado() &&
+            !this.abriendoAsociacion() &&
+            !this.abriendoExclusion()
+        );
 
     protected readonly puedeRegistrarAsociacion =
         computed(() => {
@@ -406,18 +420,33 @@ export default class ContratoActivosComponent {
         });
 
         effect(() => {
+
             this.contratoId();
+
             this.empresaId();
+
             this.visible();
+
             this.permiteAsociar();
+
             this.permiteExcluir();
+
             this.empresaContexto.seleccionada()?.id;
+
             untracked(() => {
+
                 this.dialogoAsociarRef?.close();
+
                 this.dialogoExcluirRef?.close();
+
                 this.seleccionPendiente.set(null);
+
                 this.confirmandoRegistro.set(false);
+
+                this.historialVisible.set(false);
+
             });
+
         });
 
 
@@ -432,6 +461,16 @@ export default class ContratoActivosComponent {
     // =====================================================
     // ACCIONES
     // =====================================================
+
+    protected alternarHistorial(): void {
+
+        if (!this.puedeConsultarHistorial()) {
+
+            return;
+        }
+
+        this.historialVisible.update(x => !x);
+    }
 
     protected puedeExcluirActivo(
         activo: ContratoActivo
@@ -477,26 +516,17 @@ export default class ContratoActivosComponent {
     protected actualizar(): void {
 
         if (
-
             this.loading() ||
-
             this.ocupado() ||
-
             this.abriendoAsociacion() ||
-
             this.abriendoExclusion() ||
-
             !this.visible() ||
-
             !this.contextoValido()
-
         ) {
-
             return;
         }
 
         this.estadoConsulta.set(null);
-
         this.recarga.update(x => x + 1);
     }
 

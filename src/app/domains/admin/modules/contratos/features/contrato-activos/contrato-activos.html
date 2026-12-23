@@ -36,6 +36,16 @@
                 Actualizar
 
             </button>
+
+            <button mat-stroked-button type="button" [disabled]="!puedeConsultarHistorial()"
+                [attr.aria-expanded]="historialVisible()" (click)="alternarHistorial()">
+
+                {{ historialVisible()
+                ? 'Ocultar historial'
+                : 'Ver historial' }}
+
+            </button>
+
             @if (permiteAsociar()) {
 
             <button mat-flat-button type="button" [disabled]="!puedeAbrirAsociacion()" (click)="abrirAsociacion()">
@@ -473,6 +483,18 @@
     </div>
 
     }
+
+    }
+
+    @if (
+    historialVisible() &&
+    visible() &&
+    contextoValido()
+    ) {
+
+    <app-contrato-activos-historial [contratoId]="contratoId()" [empresaId]="empresaId()" [ocupado]="ocupado()">
+
+    </app-contrato-activos-historial>
 
     }
 
